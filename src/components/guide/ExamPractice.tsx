@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, FileText, RefreshCw, Trophy, XCircle } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { CheckCircle2, FileText, RefreshCw, Target, Trophy, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { loadExamBank, pickQuestion, EXAM_QUESTIONS, type ExamQuestion } from '@/data/examQuestions'
+import { matchExamQuestions } from '@/lib/examMatch'
+import { useConfig } from '@/store/config'
+import { useSession } from '@/store/session'
 import { cn } from '@/lib/utils'
 
 /** 答错后自动换题的等待秒数 */
@@ -13,11 +16,19 @@ const LETTERS = ['A', 'B', 'C', 'D'] as const
 
 export function ExamPractice() {
   const [pool, setPool] = useState<ExamQuestion[]>(EXAM_QUESTIONS)
-  const [question, setQuestion] = useState<ExamQuestion>(() => pickQuestion(EXAM_QUESTIONS))
+  /** 只存当前题目 id，题目对象从题池派生，题池变化时自动跟随 */
+  const [currentId, setCurrentId] = useState(() => pickQuestion(EXAM_QUESTIONS).id)
   const [picked, setPicked] = useState<number | null>(null)
   const [autoIn, setAutoIn] = useState<number | null>(null)
   const [answered, setAnswered] = useState(0)
   const [correct, setCorrect] = useState(0)
+
+  /** 专题匹配结果：null 表示未匹配（全库随机） */
+  const [matched, setMatched] = useState<ExamQuestion[] | null>(null)
+  const [matchedTopic, setMatchedTopic] = useState<string | null>(null)
+  const [matching, setMatching] = useState(false)
+
+  const topic = useSession((s) => s.guideForm.topic)
 
   /** 启动时加载真题库 JSON（C-MHChem），失败回退到内置 12 道 */
   useEffect(() => {
@@ -30,11 +41,50 @@ export function ExamPractice() {
     }
   }, [])
 
+  const effectivePool = matched && matched.length > 0 ? matched : pool
+  const question = effectivePool.find((q) => q.id === currentId) ?? effectivePool[0]
+
+  /** 学习专题变化（防抖 800ms）后，用大模型挑出相关真题；清空专题则恢复全库 */
+  const matchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    const t = topic.trim()
+    if (matchTimer.current) clearTimeout(matchTimer.current)
+    if (!t) {
+      matchTimer.current = setTimeout(() => {
+        setMatched(null)
+        setMatchedTopic(null)
+      }, 0)
+      return
+    }
+    if (!useConfig.getState().apiKey) return
+    matchTimer.current = setTimeout(() => {
+      setMatching(true)
+      matchExamQuestions(useConfig.getState(), t, pool)
+        .then((res) => {
+          setMatched(res && res.length > 0 ? res : null)
+          setMatchedTopic(res && res.length > 0 ? t : null)
+          setCurrentId((prev) =>
+            res && res.length > 0 && !res.some((q) => q.id === prev)
+              ? pickQuestion(res).id
+              : prev
+          )
+        })
+        .catch(() => {
+          setMatched(null)
+          setMatchedTopic(null)
+        })
+        .finally(() => setMatching(false))
+    }, 800)
+    return () => {
+      if (matchTimer.current) clearTimeout(matchTimer.current)
+    }
+  }, [topic, pool])
+
   const nextQuestion = useCallback(() => {
     setAutoIn(null)
-    setQuestion((prev) => pickQuestion(pool, prev.id))
     setPicked(null)
-  }, [pool])
+    setCurrentId(pickQuestion(effectivePool, question.id).id)
+  }, [effectivePool, question.id])
 
   /** 答错时启动倒计时，到 0 自动换题 */
   useEffect(() => {
@@ -71,7 +121,20 @@ export function ExamPractice() {
           <CardTitle className="flex items-center gap-2">
             <Trophy className="h-[18px] w-[18px] text-[#d9a441]" /> 历年真题挑战
           </CardTitle>
-          <CardDescription>随机真题 · 做错会自动换下一道 · 答对可继续挑战</CardDescription>
+          <CardDescription className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <Target className="h-3.5 w-3.5" />
+            {matching ? (
+              <span>正在按专题筛选真题…</span>
+            ) : matched ? (
+              <span>
+                专题「{matchedTopic}」· 匹配到 <b className="text-primary">{matched.length}</b> 道相关真题
+              </span>
+            ) : (
+              <span>
+                全部题库（{pool.length} 道）随机出题 · 在左侧填写学习主题可按专题筛选
+              </span>
+            )}
+          </CardDescription>
         </div>
         <div className="text-right text-xs text-ink-muted">
           已答 <span className="font-semibold text-ink">{answered}</span> 题 · 答对{' '}
