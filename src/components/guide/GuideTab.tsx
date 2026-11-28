@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, Textarea } from '@/components/ui/input'
 import { Spinner } from '@/components/Spinner'
 import { Conversation } from '@/components/guide/Conversation'
+import { ExamPractice } from '@/components/guide/ExamPractice'
 import { callAI, type ChatMessage } from '@/lib/ai'
 import { requireConfig } from '@/lib/guards'
 import { FOLLOWUP_SYSTEM, GUIDE1_SYSTEM, GUIDE2_SYSTEM } from '@/lib/prompts'
@@ -217,7 +218,8 @@ export function GuideTab() {
   }
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,420px)_1fr]">
+    <div className="flex flex-col gap-5">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,420px)_1fr]">
       {/* 左：表单 */}
       <Card>
         <CardHeader>
@@ -350,6 +352,10 @@ export function GuideTab() {
           )}
         </CardContent>
       </Card>
+      </div>
+
+      {/* 下方：历年真题挑战 */}
+      <ExamPractice />
     </div>
   )
 }
