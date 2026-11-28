@@ -27,6 +27,8 @@ export function ExamPractice() {
   const [matched, setMatched] = useState<ExamQuestion[] | null>(null)
   const [matchedTopic, setMatchedTopic] = useState<string | null>(null)
   const [matching, setMatching] = useState(false)
+  /** 填了专题但没匹配到题（或匹配失败），已回退全库 */
+  const [matchFailed, setMatchFailed] = useState(false)
 
   const topic = useSession((s) => s.guideForm.topic)
 
@@ -53,6 +55,7 @@ export function ExamPractice() {
       matchTimer.current = setTimeout(() => {
         setMatched(null)
         setMatchedTopic(null)
+        setMatchFailed(false)
       }, 0)
       return
     }
@@ -61,17 +64,18 @@ export function ExamPractice() {
       setMatching(true)
       matchExamQuestions(useConfig.getState(), t, pool)
         .then((res) => {
-          setMatched(res && res.length > 0 ? res : null)
-          setMatchedTopic(res && res.length > 0 ? t : null)
+          const ok = res !== null && res.length > 0
+          setMatched(ok ? res : null)
+          setMatchedTopic(ok ? t : null)
+          setMatchFailed(!ok)
           setCurrentId((prev) =>
-            res && res.length > 0 && !res.some((q) => q.id === prev)
-              ? pickQuestion(res).id
-              : prev
+            ok && res && !res.some((q) => q.id === prev) ? pickQuestion(res).id : prev
           )
         })
         .catch(() => {
           setMatched(null)
           setMatchedTopic(null)
+          setMatchFailed(true)
         })
         .finally(() => setMatching(false))
     }, 800)
@@ -124,10 +128,14 @@ export function ExamPractice() {
           <CardDescription className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <Target className="h-3.5 w-3.5" />
             {matching ? (
-              <span>正在按专题筛选真题…</span>
+              <span>正在按专题筛选真题（约需十几秒），请稍候…</span>
             ) : matched ? (
               <span>
                 专题「{matchedTopic}」· 匹配到 <b className="text-primary">{matched.length}</b> 道相关真题
+              </span>
+            ) : matchFailed ? (
+              <span className="text-[#8a5a12]">
+                没匹配到与「{topic.trim()}」直接相关的真题，已回退为全库随机出题
               </span>
             ) : (
               <span>
@@ -142,6 +150,19 @@ export function ExamPractice() {
         </div>
       </CardHeader>
       <CardContent className="pt-0">
+        {matching ? (
+          <div className="animate-pulse space-y-2.5" aria-busy="true">
+            <div className="h-5 w-44 rounded-full border border-line bg-surface-soft" />
+            <div className="mt-4 h-4 w-3/4 rounded border border-line bg-surface-soft" />
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-11 rounded-[10px] border border-line bg-surface-soft" />
+            ))}
+            <p className="pt-1 text-center text-xs text-ink-muted">
+              正在为你的专题挑选相关真题，题目马上就位…
+            </p>
+          </div>
+        ) : (
+          <>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="primary" className="gap-1">
             <FileText className="h-3 w-3" /> {question.source}
@@ -234,6 +255,8 @@ export function ExamPractice() {
               )}
             </div>
           </div>
+        )}
+          </>
         )}
       </CardContent>
     </Card>
