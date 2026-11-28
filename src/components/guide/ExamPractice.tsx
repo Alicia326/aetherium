@@ -3,7 +3,7 @@ import { CheckCircle2, FileText, RefreshCw, Trophy, XCircle } from 'lucide-react
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { pickQuestion, type ExamQuestion } from '@/data/examQuestions'
+import { loadExamBank, pickQuestion, EXAM_QUESTIONS, type ExamQuestion } from '@/data/examQuestions'
 import { cn } from '@/lib/utils'
 
 /** 答错后自动换题的等待秒数 */
@@ -12,17 +12,29 @@ const AUTO_SWAP_SECONDS = 8
 const LETTERS = ['A', 'B', 'C', 'D'] as const
 
 export function ExamPractice() {
-  const [question, setQuestion] = useState<ExamQuestion>(() => pickQuestion())
+  const [pool, setPool] = useState<ExamQuestion[]>(EXAM_QUESTIONS)
+  const [question, setQuestion] = useState<ExamQuestion>(() => pickQuestion(EXAM_QUESTIONS))
   const [picked, setPicked] = useState<number | null>(null)
   const [autoIn, setAutoIn] = useState<number | null>(null)
   const [answered, setAnswered] = useState(0)
   const [correct, setCorrect] = useState(0)
 
+  /** 启动时加载真题库 JSON（C-MHChem），失败回退到内置 12 道 */
+  useEffect(() => {
+    let alive = true
+    void loadExamBank().then((bank) => {
+      if (alive && bank) setPool([...bank, ...EXAM_QUESTIONS])
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
   const nextQuestion = useCallback(() => {
     setAutoIn(null)
-    setQuestion(pickQuestion(question.id))
+    setQuestion((prev) => pickQuestion(pool, prev.id))
     setPicked(null)
-  }, [question.id])
+  }, [pool])
 
   /** 答错时启动倒计时，到 0 自动换题 */
   useEffect(() => {
@@ -71,7 +83,10 @@ export function ExamPractice() {
           <Badge variant="primary" className="gap-1">
             <FileText className="h-3 w-3" /> {question.source}
           </Badge>
-          <Badge variant="muted">{question.stage}</Badge>
+          {question.stage && <Badge variant="muted">{question.stage}</Badge>}
+          {pool.length > EXAM_QUESTIONS.length && (
+            <span className="text-[11px] text-ink-muted">题库共 {pool.length} 道</span>
+          )}
         </div>
 
         <p className="mt-3 text-[14.5px] leading-relaxed font-medium">{question.stem}</p>
@@ -140,7 +155,11 @@ export function ExamPractice() {
                 </>
               )}
             </div>
-            <p className="mt-1.5 text-ink">{question.explain}</p>
+            {question.explain ? (
+              <p className="mt-1.5 text-ink">{question.explain}</p>
+            ) : (
+              <p className="mt-1.5 text-ink-muted">本题暂无解析，可以在「思考对话」里追问相关知识点。</p>
+            )}
             <div className="mt-2.5 flex items-center gap-2.5">
               <Button size="sm" onClick={nextQuestion}>
                 <RefreshCw /> 来一道新题

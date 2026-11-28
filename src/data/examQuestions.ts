@@ -1,14 +1,15 @@
-/** 历年真题题库（选择题），用于「引导学习」页底部的真题挑战 */
+/** 真题选择题（内置精选 + 真题库 JSON），用于「引导学习」页底部的真题挑战 */
 export interface ExamQuestion {
   id: string
-  /** 真题出处标注，如「2022·北京中考」 */
+  /** 真题出处标注，如「2022·北京中考」或「历年真题汇编（近25年）」 */
   source: string
-  stage: '初中' | '高中'
+  stage?: '初中' | '高中'
   stem: string
   options: string[]
   /** 正确选项的下标（0 → A） */
   answer: number
-  explain: string
+  /** 解析（真题库批量导入的题目可能没有） */
+  explain?: string
 }
 
 export const EXAM_QUESTIONS: ExamQuestion[] = [
@@ -157,8 +158,45 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
   },
 ]
 
-/** 随机挑一道与 excludeId 不同的真题 */
-export function pickQuestion(excludeId?: string): ExamQuestion {
-  const pool = excludeId ? EXAM_QUESTIONS.filter((q) => q.id !== excludeId) : EXAM_QUESTIONS
-  return pool[Math.floor(Math.random() * pool.length)]
+/** 从题池中随机挑一道与 excludeId 不同的真题 */
+export function pickQuestion(pool: ExamQuestion[], excludeId?: string): ExamQuestion {
+  const candidates = pool.length > 1 ? pool.filter((q) => q.id !== excludeId) : pool
+  return candidates[Math.floor(Math.random() * candidates.length)]
+}
+
+/** 粗校验题库 JSON 里的单道题 */
+function isValidExamQuestion(q: unknown): q is ExamQuestion {
+  if (typeof q !== 'object' || q === null) return false
+  const x = q as Record<string, unknown>
+  return (
+    typeof x.id === 'string' &&
+    typeof x.source === 'string' &&
+    typeof x.stem === 'string' &&
+    x.stem.trim().length > 0 &&
+    Array.isArray(x.options) &&
+    x.options.length === 4 &&
+    x.options.every((o) => typeof o === 'string' && o.trim().length > 0) &&
+    typeof x.answer === 'number' &&
+    x.answer >= 0 &&
+    x.answer <= 3
+  )
+}
+
+/**
+ * 加载真题库（public/exam-bank.json，来自 C-MHChem 数据集清洗）。
+ * 失败时返回 null，调用方回退到内置题库。
+ */
+export async function loadExamBank(): Promise<ExamQuestion[] | null> {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}exam-bank.json`)
+    if (!res.ok) return null
+    const data: unknown = await res.json()
+    const qs = Array.isArray((data as { questions?: unknown[] })?.questions)
+      ? (data as { questions: unknown[] }).questions
+      : []
+    const valid = qs.filter(isValidExamQuestion)
+    return valid.length > 0 ? valid : null
+  } catch {
+    return null
+  }
 }
