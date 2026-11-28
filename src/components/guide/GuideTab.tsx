@@ -10,8 +10,8 @@ import { Conversation } from '@/components/guide/Conversation'
 import { ExamPractice } from '@/components/guide/ExamPractice'
 import { callAI, type ChatMessage } from '@/lib/ai'
 import { requireConfig } from '@/lib/guards'
-import { FOLLOWUP_SYSTEM, GUIDE1_SYSTEM, GUIDE2_SYSTEM } from '@/lib/prompts'
-import { guide1Schema, guide2Schema, parseAIJSON } from '@/lib/schemas'
+import { FOLLOWUP_SYSTEM, GUIDE1_SYSTEM, GUIDE2_SYSTEM, SUMMARY_SYSTEM } from '@/lib/prompts'
+import { guide1Schema, guide2Schema, parseAIJSON, summarySchema } from '@/lib/schemas'
 import { newSessionId, putSession } from '@/lib/history'
 import { BOOK_ORDER, TEXTBOOKS, chapterKey, findChapterByTopic, getLearnedText } from '@/data/textbooks'
 import { useConfig } from '@/store/config'
@@ -52,6 +52,9 @@ function turnsFromEntries(entries: GuideEntry[]): ChatMessage[] {
         break
       case 'followupA':
         turns.push({ role: 'assistant', content: e.text })
+        break
+      case 'summary':
+        // 总结卡不参与后续对话上下文
         break
       case 'error':
         break
@@ -217,6 +220,40 @@ export function GuideTab() {
     }
   }
 
+  async function generateSummary() {
+    const s = useSession.getState()
+    if (s.guideLoading) return
+    if (!s.guideEntries.some((e) => e.type === 'guide2')) {
+      toast.error('先完成一次引导解析（提交思考或直接看解析），再生成总结')
+      return
+    }
+    if (!requireConfig(false)) return
+    s.setGuideLoading(true)
+    try {
+      const config = useConfig.getState()
+      const raw = await callAI(
+        config,
+        [
+          { role: 'system', content: SUMMARY_SYSTEM },
+          ...turnsFromEntries(useSession.getState().guideEntries),
+        ],
+        config.textModel,
+        0.4
+      )
+      const parsed = parseAIJSON(raw, summarySchema)
+      useSession
+        .getState()
+        .pushGuideEntry(parsed.ok ? { type: 'summary', data: parsed.data } : { type: 'error', message: '总结格式解析失败，请重试一次' })
+      await saveGuideSnapshot(form.topic.trim(), form.grade)
+    } catch (err) {
+      useSession
+        .getState()
+        .pushGuideEntry({ type: 'error', message: err instanceof Error ? err.message : String(err) })
+    } finally {
+      useSession.getState().setGuideLoading(false)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,420px)_1fr]">
@@ -339,6 +376,8 @@ export function GuideTab() {
             interactive
             onAnswer={submitAnswer}
             onFollowup={sendFollowup}
+            onSummary={generateSummary}
+            summaryLoading={loading}
           />
           {loading && (
             <div className="mb-4 flex gap-2.5">

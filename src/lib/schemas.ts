@@ -45,6 +45,13 @@ export const guide2Schema = z.object({
   follow_up: str,
 })
 
+export const summarySchema = z.object({
+  overview: str,
+  key_points: strArr,
+  easy_mistakes: strArr,
+  next_steps: str,
+})
+
 export type ParseResult<T> = { ok: true; data: T } | { ok: false }
 
 /** 抠 JSON → zod 校验，一步到位 */

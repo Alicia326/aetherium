@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { diagnosisSchema, guide1Schema, guide2Schema } from '@/lib/schemas'
+import type { diagnosisSchema, guide1Schema, guide2Schema, summarySchema } from '@/lib/schemas'
 
 /* ---------- 大模型接入配置 ---------- */
 export interface AIConfig {
@@ -14,6 +14,7 @@ export interface AIConfig {
 export type DiagnosisReport = z.infer<typeof diagnosisSchema>
 export type Guide1Data = z.infer<typeof guide1Schema>
 export type Guide2Data = z.infer<typeof guide2Schema>
+export type SummaryData = z.infer<typeof summarySchema>
 
 /* ---------- 界面状态 ---------- */
 export interface CurrentImage {
@@ -30,6 +31,7 @@ export type GuideEntry =
   | { type: 'guide2'; data: Guide2Data; raw: string }
   | { type: 'followupQ'; text: string }
   | { type: 'followupA'; text: string }
+  | { type: 'summary'; data: SummaryData }
   | { type: 'error'; message: string }
 
 /* ---------- 历史记录 ---------- */

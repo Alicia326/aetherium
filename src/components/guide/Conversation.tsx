@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { Link2 } from 'lucide-react'
+import { ClipboardList, Link2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Markdown } from '@/components/Markdown'
 import type { GuideEntry } from '@/types'
@@ -13,10 +13,21 @@ interface Props {
   interactive?: boolean
   onAnswer?: (text: string) => void
   onFollowup?: (text: string) => void
+  /** 点击「生成学习总结」按钮 */
+  onSummary?: () => void
+  /** 总结生成中，按钮禁用 */
+  summaryLoading?: boolean
 }
 
 /** 引导学习对话流（实时对话与历史详情共用） */
-export function Conversation({ entries, interactive = false, onAnswer, onFollowup }: Props) {
+export function Conversation({
+  entries,
+  interactive = false,
+  onAnswer,
+  onFollowup,
+  onSummary,
+  summaryLoading = false,
+}: Props) {
   if (entries.length === 0) {
     return (
       <div className="py-24 text-center text-ink-muted">
@@ -40,6 +51,8 @@ export function Conversation({ entries, interactive = false, onAnswer, onFollowu
           isLast={i === entries.length - 1}
           onAnswer={onAnswer}
           onFollowup={onFollowup}
+          onSummary={onSummary}
+          summaryLoading={summaryLoading}
         />
       ))}
     </div>
@@ -52,12 +65,16 @@ function EntryView({
   isLast,
   onAnswer,
   onFollowup,
+  onSummary,
+  summaryLoading,
 }: {
   entry: GuideEntry
   interactive: boolean
   isLast: boolean
   onAnswer?: (text: string) => void
   onFollowup?: (text: string) => void
+  onSummary?: () => void
+  summaryLoading?: boolean
 }) {
   switch (entry.type) {
     case 'setup': {
@@ -160,7 +177,12 @@ function EntryView({
               <Markdown>{entry.data.follow_up}</Markdown>
             </div>
           )}
-          {interactive && isLast && <FollowupBox onSubmit={onFollowup} />}
+          {interactive && isLast && (
+            <>
+              <FollowupBox onSubmit={onFollowup} />
+              <SummaryButton onClick={onSummary} loading={summaryLoading} />
+            </>
+          )}
         </AiMsg>
       )
     case 'followupQ':
@@ -173,7 +195,51 @@ function EntryView({
       return (
         <AiMsg avatar="🧪">
           <Markdown>{entry.text}</Markdown>
-          {interactive && isLast && <FollowupBox onSubmit={onFollowup} />}
+          {interactive && isLast && (
+            <>
+              <FollowupBox onSubmit={onFollowup} />
+              <SummaryButton onClick={onSummary} loading={summaryLoading} />
+            </>
+          )}
+        </AiMsg>
+      )
+    case 'summary':
+      return (
+        <AiMsg avatar="🧪">
+          <Badge variant="accent">
+            <ClipboardList className="size-3.5" /> 学习总结
+          </Badge>
+          {entry.data.overview && (
+            <div className={`${block} border-[#f3dcb6] bg-accent-soft`}>
+              <Markdown>{entry.data.overview}</Markdown>
+            </div>
+          )}
+          {entry.data.key_points.length > 0 && (
+            <div className={block}>
+              <h3 className={blockTitle}>✅ 核心要点</h3>
+              <ul className="m-0 list-disc space-y-1 pl-5 text-[13.5px]">
+                {entry.data.key_points.map((p, i) => (
+                  <li key={i}>{p}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {entry.data.easy_mistakes.length > 0 && (
+            <div className={block}>
+              <h3 className={blockTitle}>⚠️ 易错点提醒</h3>
+              <ul className="m-0 list-disc space-y-1 pl-5 text-[13.5px]">
+                {entry.data.easy_mistakes.map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {entry.data.next_steps && (
+            <div className={`${block} border-line bg-primary-soft`}>
+              <h3 className={blockTitle}>🚀 下一步</h3>
+              <Markdown>{entry.data.next_steps}</Markdown>
+            </div>
+          )}
         </AiMsg>
       )
     case 'error':
@@ -259,6 +325,20 @@ function FollowupBox({ onSubmit }: { onSubmit?: (text: string) => void }) {
       primaryText="发送追问"
       onPrimary={onSubmit}
     />
+  )
+}
+
+function SummaryButton({ onClick, loading = false }: { onClick?: () => void; loading?: boolean }) {
+  return (
+    <button
+      type="button"
+      disabled={loading}
+      onClick={onClick}
+      className="mt-2 flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-[#f3dcb6] bg-accent-soft text-[13px] font-medium text-[#8a5a12] transition-colors hover:bg-[#f7ecd4] disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <ClipboardList className="size-4" />
+      {loading ? '正在生成总结…' : '生成学习总结'}
+    </button>
   )
 }
 
