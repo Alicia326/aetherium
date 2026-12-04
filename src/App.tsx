@@ -46,7 +46,7 @@ export default function App() {
       </main>
 
       <footer className="pt-6 text-center text-xs text-ink-muted">
-        模型请求经本站后台转发，密钥由部署者配置 · 学习记录仅保存在本机 · 化学启思
+        模型请求经本站后台转发，密钥由部署者配置 · 学习记录仅保存在本机 · 万象书
       </footer>
 
       <Toaster position="bottom-center" richColors />

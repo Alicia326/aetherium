@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { loadExamBank, pickQuestion, EXAM_QUESTIONS, type ExamQuestion } from '@/data/examQuestions'
-import { matchExamQuestions } from '@/lib/examMatch'
+import { localMatchQuestions, matchExamQuestions } from '@/lib/examMatch'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +25,10 @@ export function ExamPractice() {
   /** 专题匹配结果：null 表示未匹配（全库随机） */
   const [matched, setMatched] = useState<ExamQuestion[] | null>(null)
   const [matchedTopic, setMatchedTopic] = useState<string | null>(null)
+  /** 命中方式：keyword = 本地关键词即时匹配；ai = 大模型筛选 */
+  const [matchMethod, setMatchMethod] = useState<'keyword' | 'ai' | null>(null)
+  /** 实际命中的关键词（本地匹配时展示） */
+  const [matchedKeyword, setMatchedKeyword] = useState<string | null>(null)
   const [matching, setMatching] = useState(false)
   /** 填了专题但没匹配到题（或匹配失败），已回退全库 */
   const [matchFailed, setMatchFailed] = useState(false)
@@ -45,26 +49,52 @@ export function ExamPractice() {
   const effectivePool = matched && matched.length > 0 ? matched : pool
   const question = effectivePool.find((q) => q.id === currentId) ?? effectivePool[0]
 
-  /** 学习专题变化（防抖 800ms）后，用大模型挑出相关真题；清空专题则恢复全库 */
+  /**
+   * 专题变化后的选题流程（防抖 250ms）：
+   * 1) 本地关键词匹配 —— 即时生效，不调 API；
+   * 2) 本地没匹配到 —— 经后台用大模型筛题兜底；
+   * 3) 都不行 —— 明确提示已回退全库。
+   */
   const matchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     const t = topic.trim()
     if (matchTimer.current) clearTimeout(matchTimer.current)
-    if (!t) {
-      matchTimer.current = setTimeout(() => {
+    matchTimer.current = setTimeout(() => {
+      if (!t) {
         setMatched(null)
         setMatchedTopic(null)
+        setMatchMethod(null)
+        setMatchedKeyword(null)
         setMatchFailed(false)
-      }, 0)
-      return
-    }
-    matchTimer.current = setTimeout(() => {
+        setMatching(false)
+        return
+      }
+      // ① 本地关键词匹配
+      const local = localMatchQuestions(t, pool)
+      if (local) {
+        setMatched(local.questions)
+        setMatchedTopic(t)
+        setMatchMethod('keyword')
+        setMatchedKeyword(local.keyword)
+        setMatchFailed(false)
+        setMatching(false)
+        setCurrentId((prev) =>
+          local.questions.some((q) => q.id === prev) ? prev : pickQuestion(local.questions).id
+        )
+        return
+      }
+      // ② 大模型筛选兜底（经本站后台，无需浏览器侧 Key）
+      setMatched(null)
+      setMatchedTopic(null)
+      setMatchMethod(null)
+      setMatchedKeyword(null)
       setMatching(true)
       matchExamQuestions(t, pool)
         .then((res) => {
           const ok = res !== null && res.length > 0
           setMatched(ok ? res : null)
           setMatchedTopic(ok ? t : null)
+          setMatchMethod(ok ? 'ai' : null)
           setMatchFailed(!ok)
           setCurrentId((prev) =>
             ok && res && !res.some((q) => q.id === prev) ? pickQuestion(res).id : prev
@@ -73,10 +103,11 @@ export function ExamPractice() {
         .catch(() => {
           setMatched(null)
           setMatchedTopic(null)
+          setMatchMethod(null)
           setMatchFailed(true)
         })
         .finally(() => setMatching(false))
-    }, 800)
+    }, 250)
     return () => {
       if (matchTimer.current) clearTimeout(matchTimer.current)
     }
@@ -129,7 +160,17 @@ export function ExamPractice() {
               <span>正在按专题筛选真题（约需十几秒），请稍候…</span>
             ) : matched ? (
               <span>
-                专题「{matchedTopic}」· 匹配到 <b className="text-primary">{matched.length}</b> 道相关真题
+                专题「{matchedTopic}」·{' '}
+                {matchMethod === 'keyword' ? (
+                  <>
+                    关键词「<b className="text-primary">{matchedKeyword}</b>」命中{' '}
+                    <b className="text-primary">{matched.length}</b> 道相关真题
+                  </>
+                ) : (
+                  <>
+                    AI 匹配到 <b className="text-primary">{matched.length}</b> 道相关真题
+                  </>
+                )}
               </span>
             ) : matchFailed ? (
               <span className="text-[#8a5a12]">

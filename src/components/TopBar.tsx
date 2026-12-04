@@ -6,9 +6,9 @@ export function TopBar() {
           ⚗️
         </div>
         <div>
-          <h1 className="m-0 text-[22px] font-semibold tracking-wide">化学启思</h1>
+          <h1 className="m-0 text-[22px] font-semibold tracking-wide">万象书</h1>
           <p className="m-0 mt-0.5 text-[13px] text-ink-muted">
-            先思考，后解析 · 培养独立思考的化学学习伙伴
+            先思考，后解析 · 化学学习辅助
           </p>
         </div>
       </div>
