@@ -155,8 +155,8 @@ export function DiagnoseTab() {
               role="button"
               aria-label="选择图片"
               className={cn(
-                'cursor-pointer rounded-xl border-2 border-dashed border-[#c9d8d3] bg-surface-soft px-4 py-6 text-center transition-colors hover:border-primary hover:bg-primary-soft',
-                dropzone.dragOver && 'border-primary bg-primary-soft'
+                'cursor-pointer rounded-[14px] border-2 border-dashed border-[#c9d8d3] bg-surface-soft/80 px-4 py-7 text-center transition-all duration-200 hover:border-primary hover:bg-primary-soft hover:shadow-[0_8px_20px_rgba(12,125,102,0.08)]',
+                dropzone.dragOver && 'scale-[1.01] border-primary bg-primary-soft shadow-[0_8px_20px_rgba(12,125,102,0.1)]'
               )}
               onClick={() => fileInputRef.current?.click()}
               onKeyDown={(e) => {
@@ -235,9 +235,11 @@ export function DiagnoseTab() {
           )}
 
           {!loading && !diagnosis && (
-            <div className="py-24 text-center text-ink-muted">
-              <div className="text-[40px] opacity-70">📝</div>
-              <p className="mt-3 text-[13.5px]">
+            <div className="flex min-h-[280px] flex-col items-center justify-start pt-10 text-center text-ink-muted">
+              <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-line bg-primary-soft/80 text-[26px]">
+                📝
+              </div>
+              <p className="text-[13.5px] leading-snug">
                 上传图片并点击「开始诊断」
                 <br />
                 报告会显示在这里

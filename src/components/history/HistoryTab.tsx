@@ -87,9 +87,11 @@ export function HistoryTab() {
             </div>
           )}
           {items !== null && items.length === 0 && (
-            <div className="py-20 text-center text-ink-muted">
-              <div className="text-[40px] opacity-70">🗂️</div>
-              <p className="mt-3 text-[13.5px]">
+            <div className="flex flex-col items-center justify-start pt-8 pb-6 text-center text-ink-muted">
+              <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-line bg-primary-soft/80 text-[26px]">
+                🗂️
+              </div>
+              <p className="text-[13.5px] leading-snug">
                 还没有学习记录
                 <br />
                 完成一次图片诊断或引导学习后会自动保存到这里
@@ -104,8 +106,8 @@ export function HistoryTab() {
                   type="button"
                   onClick={() => setSelectedId(item.id)}
                   className={
-                    'flex w-full cursor-pointer items-center gap-2 rounded-lg border border-transparent px-3 py-2.5 text-left transition-colors hover:bg-[#eef7f4] ' +
-                    (item.id === selectedId ? 'border-[#a9d9cd] bg-primary-soft' : '')
+                    'flex w-full cursor-pointer items-center gap-2 rounded-[10px] border border-transparent px-3 py-2.5 text-left transition-all duration-200 hover:bg-[#eef7f4] ' +
+                    (item.id === selectedId ? 'border-[#a9d9cd] bg-primary-soft shadow-[0_4px_12px_rgba(12,125,102,0.08)]' : '')
                   }
                 >
                   {item.kind === 'diagnose' ? (
@@ -145,9 +147,11 @@ export function HistoryTab() {
         </CardHeader>
         <CardContent className="max-h-[70vh] overflow-y-auto pt-0 lg:max-h-[calc(100vh-220px)]">
           {!detail && (
-            <div className="py-24 text-center text-ink-muted">
-              <div className="text-[40px] opacity-70">👈</div>
-              <p className="mt-3 text-[13.5px]">从左侧选择一条记录查看</p>
+            <div className="flex min-h-[280px] flex-col items-center justify-start pt-10 text-center text-ink-muted">
+              <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-line bg-primary-soft/80 text-[26px]">
+                👈
+              </div>
+              <p className="text-[13.5px] leading-snug">从左侧选择一条记录查看</p>
             </div>
           )}
           {detail && detail.kind === 'diagnose' && <DiagnoseDetail record={detail} />}

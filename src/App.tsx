@@ -18,34 +18,43 @@ export default function App() {
   const setTab = useSession((s) => s.setTab)
 
   return (
-    <div className="mx-auto max-w-[1240px] px-[22px] pb-10">
+    <div className="app-shell mx-auto max-w-[1240px] px-[22px] pb-12">
       <TopBar />
 
-      <nav className="mb-5 flex gap-2 border-b border-line" role="tablist" aria-label="功能切换">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={activeTab === id}
-            onClick={() => setTab(id)}
-            className={cn(
-              '-mb-px inline-flex cursor-pointer items-center gap-1.5 border-b-2 border-transparent bg-transparent px-4 py-2.5 font-semibold text-ink-muted transition-colors hover:text-ink',
-              activeTab === id && 'border-primary text-primary'
-            )}
-          >
-            <Icon className="size-4" /> {label}
-          </button>
-        ))}
+      <nav
+        className="mb-6 flex gap-1.5 rounded-[14px] border border-line/80 bg-white/70 p-1.5 shadow-[0_4px_18px_rgba(15,61,52,0.05)] backdrop-blur-md"
+        role="tablist"
+        aria-label="功能切换"
+      >
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const active = activeTab === id
+          return (
+            <button
+              key={id}
+              role="tab"
+              type="button"
+              aria-selected={active}
+              onClick={() => setTab(id)}
+              className={cn(
+                'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-transparent bg-transparent px-3 py-2.5 text-sm font-semibold transition-all duration-200',
+                active
+                  ? 'border-primary/15 bg-primary text-white shadow-[0_6px_16px_rgba(12,125,102,0.28)]'
+                  : 'text-ink-muted hover:bg-primary-soft/70 hover:text-primary-dark'
+              )}
+            >
+              <Icon className="size-4 opacity-90" /> {label}
+            </button>
+          )
+        })}
       </nav>
 
-      <main>
+      <main key={activeTab} className="tab-panel-enter">
         {activeTab === 'diagnose' && <DiagnoseTab />}
         {activeTab === 'guide' && <GuideTab />}
         {activeTab === 'history' && <HistoryTab />}
       </main>
 
-      <footer className="pt-6 text-center text-xs text-ink-muted">
+      <footer className="pt-8 text-center text-xs tracking-wide text-ink-muted/90">
         模型请求经本站后台转发，密钥由部署者配置 · 学习记录仅保存在本机 · 万象记
       </footer>
 

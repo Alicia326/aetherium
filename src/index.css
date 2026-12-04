@@ -1,23 +1,144 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-bg: #f4f7f6;
+  --color-bg: #edf4f1;
   --color-surface: #ffffff;
-  --color-surface-soft: #f8fbfa;
-  --color-line: #e2eae7;
-  --color-ink: #1f2d2a;
-  --color-ink-muted: #6b7c78;
-  --color-primary: #0f8a72;
-  --color-primary-dark: #0b6e5b;
-  --color-primary-soft: #e6f5f1;
-  --color-accent: #d98a2b;
-  --color-accent-soft: #fdf3e4;
+  --color-surface-soft: #f5faf8;
+  --color-line: #d5e4de;
+  --color-ink: #173029;
+  --color-ink-muted: #5f736c;
+  --color-primary: #0c7d66;
+  --color-primary-dark: #086352;
+  --color-primary-soft: #e3f4ef;
+  --color-accent: #c97b24;
+  --color-accent-soft: #fbf0e0;
   --color-danger: #c0392b;
   --color-danger-soft: #fdecea;
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-display: 'Noto Serif SC', 'Noto Sans SC', 'Songti SC', serif;
 }
 
-body {
-  @apply bg-bg font-sans text-[15px] leading-relaxed text-ink;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    background-color: var(--color-bg);
+    background-image:
+      radial-gradient(ellipse 90% 55% at 8% -10%, rgba(12, 125, 102, 0.14), transparent 55%),
+      radial-gradient(ellipse 70% 45% at 92% 8%, rgba(201, 123, 36, 0.1), transparent 50%),
+      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(12, 125, 102, 0.07), transparent 55%),
+      linear-gradient(180deg, #f7fbf9 0%, #edf4f1 42%, #e8f1ed 100%);
+    background-attachment: fixed;
+  }
+
+  /* 细网格：实验室记录本质感，不抢内容 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+    background-image:
+      linear-gradient(rgba(15, 61, 52, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 61, 52, 0.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 30%, #000 20%, transparent 75%);
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  ::selection {
+    background: rgba(12, 125, 102, 0.18);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .app-shell {
+    animation: shell-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .tab-panel-enter {
+    animation: panel-in 0.32s ease-out both;
+  }
+
+  .brand-mark {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .brand-mark::after {
+    content: '';
+    position: absolute;
+    inset: -40% -20%;
+    background: linear-gradient(
+      115deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.45) 48%,
+      transparent 62%
+    );
+    transform: translateX(-120%);
+    animation: sheen 4.5s ease-in-out infinite;
+  }
+}
+
+@keyframes shell-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheen {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  75%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell,
+  .tab-panel-enter,
+  .brand-mark::after {
+    animation: none !important;
+  }
 }

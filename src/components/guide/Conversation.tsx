@@ -30,9 +30,11 @@ export function Conversation({
 }: Props) {
   if (entries.length === 0) {
     return (
-      <div className="py-24 text-center text-ink-muted">
-        <div className="text-[40px] opacity-70">💭</div>
-        <p className="mt-3 text-[13.5px]">
+      <div className="flex min-h-[280px] flex-col items-center justify-start pt-10 text-center text-ink-muted">
+        <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-line bg-primary-soft/80 text-[26px]">
+          💭
+        </div>
+        <p className="text-[13.5px] leading-snug">
           填写左侧主题，点击「生成引导问题」
           <br />
           开始一次独立思考之旅
