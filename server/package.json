@@ -1,9 +1,9 @@
 {
-  "name": "chem-qisi-server",
+  "name": "wanxiangji-server",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "化学启思 · 模型请求后台（可脱离源码树独立运行）",
+  "description": "万象记 · 模型请求后台（可脱离源码树独立运行）",
   "main": "index.js",
   "engines": {
     "node": ">=18"

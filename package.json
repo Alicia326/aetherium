@@ -1,9 +1,9 @@
 {
-  "name": "wanxiangshu-chem",
+  "name": "wanxiangji",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "万象书——化学学习辅助",
+  "description": "万象记——化学学习辅助",
   "scripts": {
     "dev": "vite",
     "dev:server": "node server/index.js",

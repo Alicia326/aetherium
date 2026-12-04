@@ -1,4 +1,4 @@
-# 万象书——化学学习辅助
+# 万象记——化学学习辅助
 
 > 先思考，后解析。拍照诊断错因 + AI 苏格拉底式引导学习。
 
@@ -82,17 +82,17 @@ GET /api/health
 
 | 变量 | 作用 |
 | --- | --- |
-| `BASE_PATH` / `VITE_BASE_PATH` | 构建前端时写入资源路径；运行后台时挂载路由前缀。例：`/chem-qisi` |
+| `BASE_PATH` / `VITE_BASE_PATH` | 构建前端时写入资源路径；运行后台时挂载路由前缀。例：`/wanxiangji` |
 
 ```bash
 # 构建（写入静态资源前缀）
-BASE_PATH=/chem-qisi pnpm run build
+BASE_PATH=/wanxiangji pnpm run build
 
 # 启动（路由与健康检查带同一前缀）
-BASE_PATH=/chem-qisi node server-dist/index.js
+BASE_PATH=/wanxiangji node server-dist/index.js
 ```
 
-此时页面在 `/chem-qisi/`，API 在 `/chem-qisi/api/chat`，健康检查在 `/chem-qisi/api/health`。
+此时页面在 `/wanxiangji/`，API 在 `/wanxiangji/api/chat`，健康检查在 `/wanxiangji/api/health`。
 
 ## 部署者配置（模型与监听）
 

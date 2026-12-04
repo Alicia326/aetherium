@@ -12,7 +12,7 @@ function normalizeBase(raw: string | undefined): string {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // 部署基址：VITE_BASE_PATH 或 BASE_PATH（与后台一致），如 /chem-qisi/
+  // 部署基址：VITE_BASE_PATH 或 BASE_PATH（与后台一致），如 /wanxiangji/
   const base = normalizeBase(env.VITE_BASE_PATH || env.BASE_PATH)
   const apiTarget = env.VITE_DEV_API_PROXY || 'http://127.0.0.1:3000'
 

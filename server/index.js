@@ -1,5 +1,5 @@
 /**
- * 化学启思 · 模型请求后台
+ * 万象记 · 模型请求后台
  * 仅依赖 Node 内置模块，脱离源码树后可直接：node index.js
  *
  * 环境变量（部署者配置）：
@@ -274,10 +274,10 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOSTNAME, () => {
   const base = BASE_PATH || ''
-  console.log(`[chem-qisi] listening on http://${HOSTNAME}:${PORT}${base || '/'}`)
-  console.log(`[chem-qisi] health: http://${HOSTNAME}:${PORT}${base}/api/health`)
-  console.log(`[chem-qisi] static: ${STATIC_DIR}`)
+  console.log(`[wanxiangji] listening on http://${HOSTNAME}:${PORT}${base || '/'}`)
+  console.log(`[wanxiangji] health: http://${HOSTNAME}:${PORT}${base}/api/health`)
+  console.log(`[wanxiangji] static: ${STATIC_DIR}`)
   console.log(
-    `[chem-qisi] model: ${AI.baseURL ? AI.baseURL : '(未配置 AI_BASE_URL)'} · text=${AI.textModel} · vision=${AI.visionModel}`
+    `[wanxiangji] model: ${AI.baseURL ? AI.baseURL : '(未配置 AI_BASE_URL)'} · text=${AI.textModel} · vision=${AI.visionModel}`
   )
 })
