@@ -9,12 +9,11 @@ import { Spinner } from '@/components/Spinner'
 import { Conversation } from '@/components/guide/Conversation'
 import { ExamPractice } from '@/components/guide/ExamPractice'
 import { callAI, type ChatMessage } from '@/lib/ai'
-import { requireConfig } from '@/lib/guards'
+import { requireBackend } from '@/lib/guards'
 import { FOLLOWUP_SYSTEM, GUIDE1_SYSTEM, GUIDE2_SYSTEM, SUMMARY_SYSTEM } from '@/lib/prompts'
 import { guide1Schema, guide2Schema, parseAIJSON, summarySchema } from '@/lib/schemas'
 import { newSessionId, putSession } from '@/lib/history'
 import { BOOK_ORDER, TEXTBOOKS, chapterKey, findChapterByTopic, getLearnedText } from '@/data/textbooks'
-import { useConfig } from '@/store/config'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/utils'
 import type { GuideEntry, GuideHistoryPayload } from '@/types'
@@ -122,7 +121,7 @@ export function GuideTab() {
       toast.error('请填写学习主题')
       return
     }
-    if (!requireConfig(false)) return
+    if (!(await requireBackend(false))) return
 
     const learned = getLearnedText(form.selected, form.learnedExtra)
     const entry: GuideEntry = {
@@ -139,11 +138,9 @@ export function GuideTab() {
     s.setGuideLoading(true)
 
     try {
-      const config = useConfig.getState()
       const raw = await callAI(
-        config,
         [{ role: 'system', content: GUIDE1_SYSTEM }, { role: 'user', content: setupString(entry) }],
-        config.textModel,
+        'text',
         0.7
       )
       const parsed = parseAIJSON(raw, guide1Schema)
@@ -169,11 +166,9 @@ export function GuideTab() {
     s.setGuideLoading(true)
 
     try {
-      const config = useConfig.getState()
       const raw = await callAI(
-        config,
         [{ role: 'system', content: GUIDE2_SYSTEM }, ...turnsFromEntries(useSession.getState().guideEntries)],
-        config.textModel,
+        'text',
         0.6
       )
       const parsed = parseAIJSON(raw, guide2Schema)
@@ -202,11 +197,9 @@ export function GuideTab() {
     s.setGuideLoading(true)
 
     try {
-      const config = useConfig.getState()
       const raw = await callAI(
-        config,
         [{ role: 'system', content: FOLLOWUP_SYSTEM }, ...turnsFromEntries(useSession.getState().guideEntries)],
-        config.textModel,
+        'text',
         0.6
       )
       useSession.getState().pushGuideEntry({ type: 'followupA', text: raw })
@@ -227,17 +220,15 @@ export function GuideTab() {
       toast.error('先完成一次引导解析（提交思考或直接看解析），再生成总结')
       return
     }
-    if (!requireConfig(false)) return
+    if (!(await requireBackend(false))) return
     s.setGuideLoading(true)
     try {
-      const config = useConfig.getState()
       const raw = await callAI(
-        config,
         [
           { role: 'system', content: SUMMARY_SYSTEM },
           ...turnsFromEntries(useSession.getState().guideEntries),
         ],
-        config.textModel,
+        'text',
         0.4
       )
       const parsed = parseAIJSON(raw, summarySchema)

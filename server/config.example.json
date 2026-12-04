@@ -1,0 +1,9 @@
+{
+  "baseURL": "https://api.openai.com/v1",
+  "apiKey": "sk-...",
+  "textModel": "gpt-4o-mini",
+  "visionModel": "gpt-4o",
+  "basePath": "",
+  "port": 3000,
+  "hostname": "0.0.0.0"
+}

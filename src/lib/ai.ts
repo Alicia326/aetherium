@@ -1,5 +1,3 @@
-import type { AIConfig } from '@/types'
-
 export type TextPart = { type: 'text'; text: string }
 export type ImagePart = { type: 'image_url'; image_url: { url: string; detail?: string } }
 export type ContentPart = string | Array<TextPart | ImagePart>
@@ -7,6 +5,23 @@ export type ContentPart = string | Array<TextPart | ImagePart>
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
   content: ContentPart
+}
+
+export type ModelKind = 'text' | 'vision'
+
+/** 部署基址（与 Vite `base` 一致），用于拼 API 路径 */
+export function appBase(): string {
+  const raw = import.meta.env.BASE_URL || '/'
+  return raw.endsWith('/') ? raw.slice(0, -1) : raw
+}
+
+/** 后台 chat 接口绝对路径（含可配置基址） */
+export function chatApiUrl(): string {
+  return `${appBase()}/api/chat`
+}
+
+export function healthApiUrl(): string {
+  return `${appBase()}/api/health`
 }
 
 /** 从模型输出中抠出 JSON（容忍 ```json 代码块和前后多余文字） */
@@ -36,36 +51,26 @@ function normalizeContent(content: unknown): string {
 }
 
 /**
- * 调用任意 OpenAI 兼容的 chat/completions 接口（浏览器直连）。
- * 失败时抛出带可读信息的 Error。
+ * 经本站 Node 后台调用模型（文本 / 图片）。
+ * 模型端点与 Key 由部署者在后台配置，浏览器不再持有凭据。
  */
 export async function callAI(
-  config: AIConfig,
   messages: ChatMessage[],
-  model: string,
+  model: ModelKind = 'text',
   temperature = 0.7
 ): Promise<string> {
-  if (!config.baseURL) throw new Error('请先填写接口地址 Base URL')
-  if (!model) throw new Error('请先填写模型名称')
-
-  const url = config.baseURL.replace(/\/+$/, '') + '/chat/completions'
+  const url = chatApiUrl()
 
   let res: Response
   try {
     res = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + config.apiKey,
-      },
-      body: JSON.stringify({ model, messages, temperature, stream: false }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, messages, temperature, vision: model === 'vision' }),
     })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    throw new Error(
-      `网络请求失败：${msg}。若浏览器直连被拦截（CORS），请换用支持跨域的接口或使用本地代理。`,
-      { cause: err }
-    )
+    throw new Error(`网络请求失败：${msg}。请确认后台已启动且地址可达。`, { cause: err })
   }
 
   const rawText = await res.text()
@@ -86,6 +91,6 @@ export async function callAI(
   }
 
   const content = normalizeContent(data.choices?.[0]?.message?.content)
-  if (!content) throw new Error('接口返回内容为空，请检查模型名称与权限。')
+  if (!content) throw new Error('接口返回内容为空，请检查后台模型配置与权限。')
   return content
 }

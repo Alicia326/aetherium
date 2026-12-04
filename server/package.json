@@ -1,0 +1,14 @@
+{
+  "name": "chem-qisi-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "化学启思 · 模型请求后台（可脱离源码树独立运行）",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node index.js"
+  }
+}

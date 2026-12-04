@@ -1,26 +1,34 @@
 import { toast } from 'sonner'
-import { useConfig } from '@/store/config'
-import { useSession } from '@/store/session'
+import { healthApiUrl } from '@/lib/ai'
+
+let lastHealthOk: boolean | null = null
+let lastHealthAt = 0
 
 /**
- * 业务流程通用守卫：API 未配置时提示并打开设置抽屉。
+ * 业务流程通用守卫：确认后台健康接口可达。
  * 返回 true 表示可以继续。
  */
-export function requireConfig(needVision = false): boolean {
-  const config = useConfig.getState()
-  const { setSettingsOpen } = useSession.getState()
+export async function requireBackend(needVision = false): Promise<boolean> {
+  void needVision // 视觉模型由后台配置，前端不再校验本地模型名
+  const now = Date.now()
+  if (lastHealthOk === true && now - lastHealthAt < 30_000) return true
 
-  if (!config.apiKey || !config.baseURL || !config.textModel) {
-    if (!config.apiKey) toast.error('请先在「设置」里填写 API Key')
-    else if (!config.baseURL) toast.error('请先填写接口地址 Base URL')
-    else toast.error('请先填写模型名称')
-    setSettingsOpen(true)
+  try {
+    const res = await fetch(healthApiUrl(), { method: 'GET', cache: 'no-store' })
+    lastHealthOk = res.ok
+    lastHealthAt = now
+    if (!res.ok) {
+      toast.error('后台未就绪，请稍后重试或联系部署者检查服务')
+      return false
+    }
+    return true
+  } catch {
+    lastHealthOk = false
+    lastHealthAt = now
+    toast.error('无法连接后台服务，请确认已启动并可访问')
     return false
   }
-  if (needVision && !config.visionModel) {
-    toast.error('请填写支持图片输入的视觉模型')
-    setSettingsOpen(true)
-    return false
-  }
-  return true
 }
+
+/** @deprecated 使用 requireBackend；保留别名避免遗漏引用 */
+export const requireConfig = requireBackend

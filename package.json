@@ -6,8 +6,10 @@
   "description": "化学启思 · 独立思考的化学学习伙伴",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev:server": "node server/index.js",
+    "build": "tsc -b && vite build && node scripts/build-server.mjs",
     "preview": "vite preview",
+    "start": "node server-dist/index.js",
     "typecheck": "tsc -b",
     "lint": "eslint src"
   },

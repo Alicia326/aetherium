@@ -1,13 +1,10 @@
-// 把旧版（原 chem-qisi 纯静态站）的配置迁移到新的存储键
+/**
+ * 启动时只清除旧版浏览器里的模型凭据（localStorage），
+ * 保留 IndexedDB（chem-qisi）中的题图、诊断报告与学习对话。
+ */
 try {
-  const V1 = 'chemqi_config_v1'
-  const V2 = 'chemqi_config_v2'
-  if (!localStorage.getItem(V2) && localStorage.getItem(V1)) {
-    const old = JSON.parse(localStorage.getItem(V1) as string) as Record<string, string>
-    if (old && typeof old === 'object') {
-      localStorage.setItem(V2, JSON.stringify(old))
-    }
-  }
+  localStorage.removeItem('chemqi_config_v1')
+  localStorage.removeItem('chemqi_config_v2')
 } catch {
-  /* 迁移失败不影响启动 */
+  /* 清除失败不影响启动 */
 }
