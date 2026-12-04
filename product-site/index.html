@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>万象书 ClassFix —— 化学学习辅助 · 产品官网</title>
+<meta name="description" content="万象书（ClassFix）：面向初三与高中学生的化学学习辅助工具。课前预习、课后辅导、学后检验，AI 驱动的苏格拉底式引导学习。" />
+<style>
+  :root {
+    --primary: #0e8a6d;
+    --primary-dark: #0a3d33;
+    --primary-soft: #e6f4ef;
+    --accent: #d9a441;
+    --ink: #1c2b27;
+    --ink-muted: #6b7f79;
+    --line: #dfe9e5;
+    --surface: #ffffff;
+    --bg: #f4f8f6;
+    --radius: 14px;
+    --shadow: 0 2px 16px rgba(10, 61, 51, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.7;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- 导航 ---------- */
+  nav.top {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(244, 248, 246, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: var(--primary-soft);
+    display: grid; place-items: center; font-size: 22px;
+  }
+  .brand-name { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+  .brand-name small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-muted); letter-spacing: 2px; }
+  .nav-links { display: flex; gap: 26px; font-size: 14.5px; font-weight: 500; }
+  .nav-links a { color: var(--ink-muted); transition: color .2s; }
+  .nav-links a:hover { color: var(--primary); }
+  .nav-cta {
+    background: var(--primary); color: #fff !important;
+    padding: 8px 18px; border-radius: 999px; font-weight: 600;
+    transition: background .2s;
+  }
+  .nav-cta:hover { background: var(--primary-dark); }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 88px 0 72px; text-align: center; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--primary-soft); color: var(--primary-dark);
+    border: 1px solid #c4e3d8; border-radius: 999px;
+    padding: 6px 16px; font-size: 13px; font-weight: 600;
+  }
+  .hero h1 {
+    margin: 22px 0 10px;
+    font-size: clamp(34px, 6vw, 52px);
+    font-weight: 800; letter-spacing: 1px; line-height: 1.25;
+  }
+  .hero h1 em { font-style: normal; color: var(--primary); }
+  .hero .sub {
+    max-width: 640px; margin: 0 auto; font-size: 17px; color: var(--ink-muted);
+  }
+  .hero-actions { margin-top: 34px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 30px; border-radius: 12px;
+    font-size: 15.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid transparent; transition: all .2s;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn-ghost { background: var(--surface); color: var(--primary-dark); border-color: var(--line); }
+  .btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+  .hero-audience { margin-top: 26px; font-size: 13.5px; color: var(--ink-muted); }
+  .hero-audience b { color: var(--primary-dark); }
+
+  /* ---------- 分区通用 ---------- */
+  section { padding: 72px 0; }
+  .sec-head { text-align: center; margin-bottom: 44px; }
+  .sec-head h2 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: 1px; }
+  .sec-head .tag {
+    display: inline-block; margin-bottom: 10px;
+    color: var(--primary); font-size: 13px; font-weight: 700; letter-spacing: 3px;
+  }
+  .sec-head p { margin-top: 8px; color: var(--ink-muted); font-size: 15px; }
+
+  /* ---------- 三大场景 ---------- */
+  .scene-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .scene {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 30px 26px; box-shadow: var(--shadow);
+    transition: transform .2s;
+  }
+  .scene:hover { transform: translateY(-4px); }
+  .scene .ico {
+    width: 52px; height: 52px; border-radius: 14px;
+    display: grid; place-items: center; font-size: 26px; margin-bottom: 18px;
+  }
+  .scene:nth-child(1) .ico { background: #e6f4ef; }
+  .scene:nth-child(2) .ico { background: #fdf3e3; }
+  .scene:nth-child(3) .ico { background: #eaf0fd; }
+  .scene h3 { font-size: 18.5px; font-weight: 700; margin-bottom: 8px; }
+  .scene p { font-size: 14px; color: var(--ink-muted); }
+  .scene .more {
+    display: inline-block; margin-top: 14px;
+    font-size: 13px; font-weight: 600; color: var(--primary);
+  }
+
+  /* ---------- 使用指南 ---------- */
+  .guide { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; counter-reset: step; }
+  .step {
+    position: relative; background: var(--bg);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 26px 24px 24px;
+  }
+  .step::before {
+    counter-increment: step; content: counter(step, decimal-leading-zero);
+    position: absolute; top: -16px; left: 22px;
+    background: var(--primary); color: #fff;
+    font-size: 13px; font-weight: 800; letter-spacing: 1px;
+    padding: 5px 14px; border-radius: 999px;
+  }
+  .step h3 { font-size: 16.5px; font-weight: 700; margin: 10px 0 8px; }
+  .step p { font-size: 13.5px; color: var(--ink-muted); }
+  .step .tip {
+    display: inline-block; margin-top: 10px; padding: 3px 10px;
+    background: var(--primary-soft); color: var(--primary-dark);
+    font-size: 12px; border-radius: 999px; font-weight: 600;
+  }
+
+  /* ---------- 下载 ---------- */
+  .dl-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 18px; align-items: stretch; }
+  .dl-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 28px 24px; text-align: center;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
+  }
+  .dl-card .ico { font-size: 34px; }
+  .dl-card h3 { font-size: 16.5px; font-weight: 700; }
+  .dl-card p { font-size: 12.5px; color: var(--ink-muted); flex: 1; }
+  .dl-card .btn { width: 100%; justify-content: center; padding: 11px 0; font-size: 14px; }
+  .dl-card.soon { opacity: .82; background: var(--bg); box-shadow: none; }
+  .dl-card.soon .btn {
+    background: transparent; color: var(--ink-muted);
+    border: 1px dashed var(--line); cursor: not-allowed; font-weight: 500;
+  }
+  .dl-card .soon-tag {
+    align-self: center; font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    color: var(--accent); background: #fdf3e3; padding: 3px 12px; border-radius: 999px;
+  }
+  .dl-note { margin-top: 20px; text-align: center; font-size: 13px; color: var(--ink-muted); }
+
+  /* ---------- 反馈（预留） ---------- */
+  .feedback { background: var(--surface); border-top: 1px solid var(--line); }
+  .fb-reserve {
+    border: 2px dashed var(--line); border-radius: var(--radius);
+    min-height: 240px; display: grid; place-items: center;
+    background: repeating-linear-gradient(45deg, transparent 0 14px, rgba(14,138,109,.025) 14px 28px);
+  }
+  .fb-reserve .inner { text-align: center; color: #9db3ac; }
+  .fb-reserve .inner .ico { font-size: 40px; margin-bottom: 10px; }
+  .fb-reserve .inner p { font-size: 14px; letter-spacing: 1px; }
+
+  /* ---------- Footer ---------- */
+  footer { padding: 40px 0; text-align: center; font-size: 13px; color: var(--ink-muted); }
+  footer .brand-line { margin-bottom: 6px; font-weight: 700; color: var(--primary-dark); }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 900px) {
+    .scene-grid, .steps { grid-template-columns: 1fr; }
+    .dl-grid { grid-template-columns: 1fr 1fr; }
+    .nav-links a:not(.nav-cta) { display: none; }
+  }
+  @media (max-width: 520px) {
+    .dl-grid { grid-template-columns: 1fr; }
+    .hero { padding: 60px 0 50px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="brand-logo">⚗️</div>
+      <div class="brand-name">万象书<small>CLASSFIX</small></div>
+    </div>
+    <div class="nav-links">
+      <a href="#scenes">功能场景</a>
+      <a href="#guide">使用指南</a>
+      <a href="#download">下载</a>
+      <a href="#feedback">用户反馈</a>
+      <a class="nav-cta" href="https://chem-qisi.app.workbuddy.host/?sharecode=RJB6HV4VNV" target="_blank" rel="noopener">立即使用</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero">
+  <div class="wrap">
+    <span class="hero-badge">🧪 AI 驱动 · 苏格拉底式引导学习</span>
+    <h1>万象书 <em>ClassFix</em><br />化学学习辅助</h1>
+    <p class="sub">先思考，后解析。面向初三与高中学生的化学学习工具——课前预习、课后辅导、学后检验，一个网页全搞定。</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://chem-qisi.app.workbuddy.host/?sharecode=RJB6HV4VNV" target="_blank" rel="noopener">🌐 立即使用网页版</a>
+      <a class="btn btn-ghost" href="#download">⬇️ 下载安装包</a>
+    </div>
+    <p class="hero-audience">适合人群：<b>初三学生</b> 与 <b>高中学生</b>（人教版教材体系）</p>
+  </div>
+</header>
+
+<!-- 三大场景 -->
+<section id="scenes">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">FEATURES</span>
+      <h2>三大学习场景</h2>
+      <p>覆盖「学 before 课 — 课 after 习 — 检」的完整闭环</p>
+    </div>
+    <div class="scene-grid">
+      <div class="scene">
+        <div class="ico">🌅</div>
+        <h3>课前预习</h3>
+        <p>输入学习主题，AI 先用类比锚点和递进问题引导你思考——不直接喂答案，预习完就能建立知识框架。</p>
+        <span class="more">对应功能：引导学习</span>
+      </div>
+      <div class="scene">
+        <div class="ico">📷</div>
+        <h3>课后辅导</h3>
+        <p>把错题、作业或笔记拍成照片上传，AI 按题型结构化定位错因，用你已学过的知识做类比讲解，并给出学习建议。</p>
+        <span class="more">对应功能：图片诊断</span>
+      </div>
+      <div class="scene">
+        <div class="ico">🎯</div>
+        <h3>学后检验</h3>
+        <p>历年真题挑战随机出题检验掌握程度，做错自动换题；一键生成学习总结，要点、易错点、下一步建议一目了然。</p>
+        <span class="more">对应功能：真题挑战 · 学习总结</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 使用指南 -->
+<section class="guide" id="guide">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">HOW TO USE</span>
+      <h2>怎么用</h2>
+      <p>五步上手，全程在浏览器中完成</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <h3>打开网站</h3>
+        <p>点击页面上的「立即使用」，无需安装任何软件，浏览器打开即用。</p>
+        <span class="tip">推荐 Chrome / Edge 浏览器</span>
+      </div>
+      <div class="step">
+        <h3>配置 AI 接口</h3>
+        <p>右上角「设置」中选择服务商（OpenAI / DeepSeek / 通义千问 / Kimi / 智谱 GLM），填入你的 API Key。文本模型与视觉模型分开配置。</p>
+        <span class="tip">Key 只保存在浏览器本地</span>
+      </div>
+      <div class="step">
+        <h3>课前预习 · 引导学习</h3>
+        <p>填写学习主题（如「钠元素的性质」）与学段，AI 先出引导问题让你写下思考，再给完整解析与易错点。</p>
+        <span class="tip">可勾选已学教材章节做类比</span>
+      </div>
+      <div class="step">
+        <h3>课后辅导 · 图片诊断</h3>
+        <p>把错题照片拖入「图片诊断」，AI 识别题目内容、定位错因、给出类比与下一步建议，可一键跳转到对应主题的引导学习。</p>
+        <span class="tip">需配置支持看图的视觉模型</span>
+      </div>
+      <div class="step">
+        <h3>学后检验 · 真题挑战</h3>
+        <p>在引导学习页底部做历年真题（支持按学习专题筛选），做错自动换题；学完点「生成学习总结」自查要点与易错点。</p>
+        <span class="tip">题库含近 25 年中高考真题</span>
+      </div>
+      <div class="step">
+        <h3>回看学习记录</h3>
+        <p>所有诊断报告、引导对话和总结自动保存在浏览器本地（IndexedDB），刷新不丢失，随时在「学习记录」中回看。</p>
+        <span class="tip">数据不出你的设备</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 下载 -->
+<section id="download">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">DOWNLOAD</span>
+      <h2>下载安装包</h2>
+      <p>网页版无需安装，打开即用；桌面与移动端安装包即将推出</p>
+    </div>
+    <div class="dl-grid">
+      <div class="dl-card">
+        <div class="ico">🌐</div>
+        <h3>网页版（推荐）</h3>
+        <p>免安装、全平台可用，数据保存在本地浏览器。始终是最新版本。</p>
+        <a class="btn btn-primary" href="https://chem-qisi.app.workbuddy.host/?sharecode=RJB6HV4VNV" target="_blank" rel="noopener">立即打开</a>
+      </div>
+      <div class="dl-card soon">
+        <span class="soon-tag">即将上线</span>
+        <div class="ico">🪟</div>
+        <h3>Windows 安装包</h3>
+        <p>桌面客户端，独立窗口运行。<br />.exe 安装程序</p>
+        <a class="btn" href="#download" aria-disabled="true">暂未提供</a>
+      </div>
+      <div class="dl-card soon">
+        <span class="soon-tag">即将上线</span>
+        <div class="ico">🍎</div>
+        <h3>macOS 安装包</h3>
+        <p>适配 Intel 与 Apple Silicon。<br />.dmg 镜像</p>
+        <a class="btn" href="#download" aria-disabled="true">暂未提供</a>
+      </div>
+      <div class="dl-card soon">
+        <span class="soon-tag">即将上线</span>
+        <div class="ico">📱</div>
+        <h3>Android 安装包</h3>
+        <p>手机平板随时学。<br />.apk 安装包</p>
+        <a class="btn" href="#download" aria-disabled="true">暂未提供</a>
+      </div>
+    </div>
+    <p class="dl-note">安装包发布后将直接在本页提供下载，无需注册或填写任何信息。</p>
+  </div>
+</section>
+
+<!-- 用户反馈（预留板块） -->
+<section class="feedback" id="feedback">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">FEEDBACK</span>
+      <h2>用户反馈</h2>
+      <p>板块建设中——正式开放后，这里将展示用户评价与建议征集入口</p>
+    </div>
+    <div class="fb-reserve">
+      <div class="inner">
+        <div class="ico">💬</div>
+        <p>用户反馈板块 · 预留中</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="brand-line">万象书 ClassFix · 化学学习辅助</p>
+    <p>先思考，后解析 —— 适合初三与高中学生 · 数据保存在本地浏览器，隐私无忧</p>
+  </div>
+</footer>
+
+</body>
+</html>
