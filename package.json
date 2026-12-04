@@ -1,9 +1,9 @@
 {
-  "name": "chem-qisi",
+  "name": "wanxiangshu-chem",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "化学启思 · 独立思考的化学学习伙伴",
+  "description": "万象书——化学学习辅助",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -261,7 +261,7 @@ function UserMsg({ name, avatar, children }: { name: string; avatar: string; chi
 
 function AiMsg({ avatar, children }: { avatar: string; children: ReactNode }) {
   return (
-    <Msg name="化学启思" avatar={avatar}>
+    <Msg name="万象书" avatar={avatar}>
       {children}
     </Msg>
   )

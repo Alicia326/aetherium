@@ -47,7 +47,7 @@ export default function App() {
       </main>
 
       <footer className="pt-6 text-center text-xs text-ink-muted">
-        API Key 只保存在你的浏览器本地，不会上传到任何服务器 · 化学启思
+        API Key 只保存在你的浏览器本地，不会上传到任何服务器 · 万象书
       </footer>
 
       <SettingsDrawer />
