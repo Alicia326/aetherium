@@ -12,8 +12,7 @@ function normalizeBase(raw: string | undefined): string {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // 部署基址：VITE_BASE_PATH 或 BASE_PATH（与后台一致），如 /wanxiangji/
-  const base = normalizeBase(env.VITE_BASE_PATH || env.BASE_PATH)
+  const base = normalizeBase(env.NEXT_PUBLIC_BASE_PATH || env.VITE_BASE_PATH || env.BASE_PATH)
   const apiTarget = env.VITE_DEV_API_PROXY || 'http://127.0.0.1:3000'
 
   return {
@@ -26,7 +25,6 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        // 开发时把 API 转到本地后台（含基址前缀）
         [`${base === '/' ? '' : base.replace(/\/$/, '')}/api`]: {
           target: apiTarget,
           changeOrigin: true,
