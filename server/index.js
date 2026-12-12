@@ -66,7 +66,14 @@ function normalizeBasePath(raw) {
 }
 
 const PORT = Number(env('PORT', '3000')) || 3000
-const HOSTNAME = env('HOSTNAME', '0.0.0.0')
+// HOSTNAME 仅当是合法绑定地址时才采用；
+// Linux 沙箱常把 HOSTNAME 设为机器名（shell 惯例），不能当作监听地址
+const rawHostname = env('HOSTNAME', '0.0.0.0')
+const HOSTNAME = /^(localhost|127(?:\.\d+){3}|0\.0\.0\.0|(?:\d{1,3}\.){3}\d{1,3})$/.test(
+  rawHostname
+)
+  ? rawHostname
+  : '0.0.0.0'
 const BASE_PATH = normalizeBasePath(env('BASE_PATH', ''))
 const STATIC_DIR = path.resolve(
   env('STATIC_DIR', '') || path.join(__dirname, '..', 'dist')
