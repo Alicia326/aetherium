@@ -8,9 +8,6 @@ import { localMatchQuestions, matchExamQuestions } from '@/lib/examMatch'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/utils'
 
-/** 答错后自动换题的等待秒数 */
-const AUTO_SWAP_SECONDS = 8
-
 const LETTERS = ['A', 'B', 'C', 'D'] as const
 
 export function ExamPractice() {
@@ -18,7 +15,6 @@ export function ExamPractice() {
   /** 只存当前题目 id，题目对象从题池派生，题池变化时自动跟随 */
   const [currentId, setCurrentId] = useState(() => pickQuestion(EXAM_QUESTIONS).id)
   const [picked, setPicked] = useState<number | null>(null)
-  const [autoIn, setAutoIn] = useState<number | null>(null)
   const [answered, setAnswered] = useState(0)
   const [correct, setCorrect] = useState(0)
 
@@ -114,34 +110,16 @@ export function ExamPractice() {
   }, [topic, pool])
 
   const nextQuestion = useCallback(() => {
-    setAutoIn(null)
     setPicked(null)
     setCurrentId(pickQuestion(effectivePool, question.id).id)
   }, [effectivePool, question.id])
-
-  /** 答错时启动倒计时，到 0 自动换题 */
-  useEffect(() => {
-    if (autoIn === null) return
-    const t = setTimeout(() => {
-      if (autoIn <= 1) {
-        nextQuestion()
-      } else {
-        setAutoIn(autoIn - 1)
-      }
-    }, 1000)
-    return () => clearTimeout(t)
-  }, [autoIn, nextQuestion])
 
   function pick(i: number) {
     if (picked !== null) return
     setPicked(i)
     setAnswered((n) => n + 1)
-    const isCorrect = i === question.answer
-    if (isCorrect) {
+    if (i === question.answer) {
       setCorrect((n) => n + 1)
-    } else {
-      // 做错 → 自动换一道
-      setAutoIn(AUTO_SWAP_SECONDS)
     }
   }
 
@@ -283,15 +261,10 @@ export function ExamPractice() {
             ) : (
               <p className="mt-1.5 text-ink-muted">本题暂无解析，可以在「思考对话」里追问相关知识点。</p>
             )}
-            <div className="mt-2.5 flex items-center gap-2.5">
+            <div className="mt-2.5">
               <Button size="sm" onClick={nextQuestion}>
                 <RefreshCw /> 来一道新题
               </Button>
-              {!isCorrectPick && autoIn !== null && (
-                <span className="text-xs text-ink-muted">
-                  {autoIn} 秒后自动换题…
-                </span>
-              )}
             </div>
           </div>
         )}
