@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, FlaskConical, ListChecks, TriangleAlert } from 'lucide-react'
+import { ChevronDown, FlaskConical, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { EXPERIMENTS, type ChemExperiment } from '@/data/experiments'
+import { getMistakeReagentIds } from '@/data/mistakeReagents'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/utils'
 
@@ -12,8 +13,23 @@ type PartFilter = '全部' | '必修' | '选择性必修'
 
 const PARTS: PartFilter[] = ['全部', '必修', '选择性必修']
 
+/** 易错点序号（①②③……） */
+const NUMBERS = ['①', '②', '③', '④', '⑤', '⑥'] as const
+
+export interface ActiveMistake {
+  expId: string
+  index: number
+}
+
+interface ExperimentsProps {
+  /** 实验台上正在调配的易错点（高亮显示） */
+  activeMistake?: ActiveMistake | null
+  /** 点击带试剂的易错点 → 通知实验台标红所需试剂 */
+  onMistakeFocus?: (exp: ChemExperiment, index: number) => void
+}
+
 /** 「高中化学实验」栏：29 个必做/重点实验 + 易错点速查（现位于「实验设计」页） */
-export function Experiments() {
+export function Experiments({ activeMistake, onMistakeFocus }: ExperimentsProps) {
   const [part, setPart] = useState<PartFilter>('全部')
   const [keyword, setKeyword] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -109,16 +125,44 @@ export function Experiments() {
                       {e.purpose}
                     </p>
                     <div className="mt-2 rounded-[10px] border border-[#f3c1c1] bg-[#fdf4f4] px-3 py-2.5">
-                      <div className="flex items-center gap-1.5 text-[13px] font-semibold text-danger">
-                        <TriangleAlert className="h-4 w-4" /> 易错点
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-danger">
+                          <TriangleAlert className="h-4 w-4" /> 易错点
+                        </div>
+                        <span className="text-[11px] text-ink-muted">
+                          带序号的可点击：点它去上方实验台，所需试剂会标红
+                        </span>
                       </div>
                       <ul className="mt-1.5 grid gap-1.5">
-                        {e.mistakes.map((m, i) => (
-                          <li key={i} className="flex gap-2 text-[13px] leading-relaxed text-ink">
-                            <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" />
-                            <span>{m}</span>
-                          </li>
-                        ))}
+                        {e.mistakes.map((m, i) => {
+                          const reagents = getMistakeReagentIds(e.id, i)
+                          const clickable = reagents.length > 0 && !!onMistakeFocus
+                          const active = activeMistake?.expId === e.id && activeMistake.index === i
+                          return (
+                            <li key={i} className="flex gap-2 text-[13px] leading-relaxed text-ink">
+                              {clickable ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onMistakeFocus?.(e, i)}
+                                  title="点击后在实验台标红所需试剂"
+                                  className={cn(
+                                    'mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-full border text-center text-[11px] font-bold leading-none transition-all',
+                                    active
+                                      ? 'border-[#c23b3b] bg-[#c23b3b] text-white shadow-[0_0_0_3px_rgba(194,59,59,0.18)]'
+                                      : 'border-danger/50 bg-white text-danger hover:bg-danger hover:text-white'
+                                  )}
+                                >
+                                  {NUMBERS[i]}
+                                </button>
+                              ) : (
+                                <span className="mt-0.5 h-5 w-5 shrink-0 text-center text-[13px] font-semibold leading-none text-danger/70">
+                                  {NUMBERS[i]}
+                                </span>
+                              )}
+                              <span className={cn(active && 'font-semibold text-[#c23b3b]')}>{m}</span>
+                            </li>
+                          )
+                        })}
                       </ul>
                     </div>
                     <Button variant="soft" size="sm" className="mt-2.5" onClick={() => bringToGuide(e)}>

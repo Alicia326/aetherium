@@ -50,9 +50,24 @@ const EMPTY_STATE: LabState = {
 /** 无色透明液体在场景里的颜色 */
 const CLEAR_LIQUID = '#e3eef2'
 
+/** 正在调配的易错点（点下方「易错点速查」的带序号条目后设置） */
+export interface MistakeFocus {
+  expId: string
+  expName: string
+  /** 易错点序号（从 0 开始） */
+  index: number
+  /** 该易错点所需的试剂 id 列表 */
+  reagents: string[]
+}
+
+interface LabBenchProps {
+  focus?: MistakeFocus | null
+  onClearFocus?: () => void
+}
+
 let logSeq = 0
 
-export function LabBench() {
+export function LabBench({ focus, onClearFocus }: LabBenchProps) {
   const [vessel, setVessel] = useState<VesselId>('flask')
   const [contents, setContents] = useState<string[]>([])
   const [heating, setHeating] = useState(false)
@@ -66,6 +81,11 @@ export function LabBench() {
     () => (category === 'all' ? REAGENTS : REAGENTS.filter((r) => r.category === category)),
     [category]
   )
+
+  /** 调配模式：显示全部试剂（保证被标红的试剂不被分类过滤掉） */
+  const shownReagents = focus ? REAGENTS : filteredReagents
+  const focusSet = useMemo(() => new Set(focus?.reagents ?? []), [focus])
+  const NUMBERS = ['①', '②', '③', '④', '⑤', '⑥'] as const
 
   function pushLog(text: string, kind: LogEntry['kind'], equation?: string) {
     setLog((prev) => [{ id: ++logSeq, text, kind, equation }, ...prev].slice(0, 40))
@@ -132,6 +152,39 @@ export function LabBench() {
       })
     } else {
       pushLog(`加入 ${r.name}，未见明显现象。`, 'add')
+    }
+  }
+
+  /** 一键加入标红的所需试剂（避免连续多次 addReagent 的过期状态问题） */
+  function addFocusReagents() {
+    if (!focus) return
+    const missing = focus.reagents.filter((id) => !contents.includes(id) && REAGENT_MAP[id])
+    if (missing.length === 0) {
+      pushLog('所需试剂都已在器皿中。', 'action')
+      return
+    }
+    const next = [...contents, ...missing]
+    setContents(next)
+    const firstLiquid = missing.map((id) => REAGENT_MAP[id]).find((r) => !r.solid)
+    setState((prev) => ({
+      ...prev,
+      solutionColor:
+        prev.solutionColor ?? (firstLiquid ? (firstLiquid.solutionColor ?? CLEAR_LIQUID) : null),
+    }))
+    const rt = findReaction(next, 'rt')
+    if (rt) {
+      applyReaction({
+        name: rt.name,
+        phenomenon: rt.phenomenon,
+        equation: rt.equation,
+        gas: rt.gas,
+        solutionColor: rt.solutionColor,
+        precipitate: rt.precipitate,
+        flameColor: rt.flameColor,
+        experimentId: rt.experimentId,
+      })
+    } else {
+      pushLog(`按易错点加入：${missing.map((id) => REAGENT_MAP[id].name).join('、')}，未见明显现象（可能需要加热等条件）。`, 'add')
     }
   }
 
@@ -298,6 +351,21 @@ export function LabBench() {
 
         {/* 试剂架 */}
         <div className="space-y-2">
+          {/* 调配提示横幅 */}
+          {focus && (
+            <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[#e8b4b4] bg-[#fdeeee] px-3 py-2">
+              <span className="text-xs font-semibold text-[#c23b3b]">
+                正在调配：{focus.expName} · 易错点{NUMBERS[focus.index]}——所需试剂已标红
+              </span>
+              <span className="grow" />
+              <Button size="sm" variant="danger" onClick={addFocusReagents}>
+                <Plus /> 一键加入所需试剂
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onClearFocus}>
+                清除标记
+              </Button>
+            </div>
+          )}
           {/* 自定义输入 */}
           <div className="flex items-center gap-2">
             <input
@@ -331,24 +399,28 @@ export function LabBench() {
             ))}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {filteredReagents.map((r) => {
+            {shownReagents.map((r) => {
               const inVessel = contents.includes(r.id)
+              const needed = focusSet.has(r.id)
               return (
                 <button
                   key={r.id}
                   type="button"
                   disabled={inVessel}
                   onClick={() => addReagent(r.id)}
-                  title={r.formula}
+                  title={needed ? `${r.formula}（易错点所需试剂）` : r.formula}
                   className={cn(
                     'cursor-pointer rounded-lg border px-2.5 py-1 text-xs transition-colors',
                     inVessel
                       ? 'cursor-not-allowed border-line/60 bg-line/20 text-ink-muted/50 line-through'
-                      : 'border-line bg-white text-ink hover:border-primary/50 hover:bg-primary-soft/50 hover:text-primary-dark'
+                      : needed
+                        ? 'border-[#e05252] bg-[#fdeeee] font-semibold text-[#c23b3b] shadow-[0_0_0_3px_rgba(224,82,82,0.15)] hover:bg-[#e05252] hover:text-white'
+                        : 'border-line bg-white text-ink hover:border-primary/50 hover:bg-primary-soft/50 hover:text-primary-dark'
                   )}
                 >
                   {r.name}
                   {r.solid && <span className="ml-1 text-[10px] text-ink-muted/70">固</span>}
+                  {needed && !inVessel && <span className="ml-1 text-[10px]">需</span>}
                 </button>
               )
             })}
