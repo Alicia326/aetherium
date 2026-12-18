@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { EXPERIMENTS, type ChemExperiment } from '@/data/experiments'
 import { getMistakeReagentIds } from '@/data/mistakeReagents'
-import { useSession } from '@/store/session'
 import { cn } from '@/lib/utils'
 
 type PartFilter = '全部' | '必修' | '选择性必修'
@@ -45,11 +44,14 @@ export function Experiments({ activeMistake, onMistakeFocus }: ExperimentsProps)
 
   const requiredCount = EXPERIMENTS.filter((e) => e.tag === '课标必做').length
 
-  function bringToGuide(e: ChemExperiment) {
-    useSession.getState().patchGuideForm({ topic: e.name })
-    useSession.getState().setTab('guide')
-    toast.success(`已把「${e.name}」带入引导学习主题，点「生成引导问题」开始学习`)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  /** 进入上方实验台调配：选中该实验第一条带试剂的易错点（标红试剂 + 滚到实验台） */
+  function bringToBench(e: ChemExperiment) {
+    const first = e.mistakes.findIndex((_, i) => getMistakeReagentIds(e.id, i).length > 0)
+    if (first < 0 || !onMistakeFocus) {
+      toast.info(`「${e.name}」以操作要点为主（检漏、搅拌、读数等），没有可直接调配的试剂组合，可以在实验台自由尝试。`)
+      return
+    }
+    onMistakeFocus(e, first)
   }
 
   return (
@@ -165,8 +167,8 @@ export function Experiments({ activeMistake, onMistakeFocus }: ExperimentsProps)
                         })}
                       </ul>
                     </div>
-                    <Button variant="soft" size="sm" className="mt-2.5" onClick={() => bringToGuide(e)}>
-                      带入引导学习主题
+                    <Button variant="soft" size="sm" className="mt-2.5" onClick={() => bringToBench(e)}>
+                      带入实验台调配
                     </Button>
                   </div>
                 )}
