@@ -164,6 +164,22 @@ export function pickQuestion(pool: ExamQuestion[], excludeId?: string): ExamQues
   return candidates[Math.floor(Math.random() * candidates.length)]
 }
 
+/** 随机挑最多 n 道，排除 excludeIds */
+export function pickQuestions(
+  pool: ExamQuestion[],
+  n: number,
+  excludeIds: string[] = []
+): ExamQuestion[] {
+  const exclude = new Set(excludeIds)
+  const candidates = pool.filter((q) => !exclude.has(q.id))
+  const bag = candidates.length > 0 ? [...candidates] : [...pool]
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[bag[i], bag[j]] = [bag[j], bag[i]]
+  }
+  return bag.slice(0, Math.min(n, bag.length))
+}
+
 /** 粗校验题库 JSON 里的单道题 */
 function isValidExamQuestion(q: unknown): q is ExamQuestion {
   if (typeof q !== 'object' || q === null) return false
