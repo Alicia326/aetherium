@@ -14,6 +14,8 @@ export interface Reagent {
   /** 加入后溶液颜色（css），null 表示固体 / 无色透明 */
   solutionColor?: string
   solid?: boolean
+  /** 水溶液：隐含大量水，会与 Na、Na₂O₂ 等发生「与水反应」 */
+  aqueous?: boolean
 }
 
 export type GasId = 'cl2' | 'h2' | 'o2' | 'co2' | 'nh3' | 'so2' | 'no2'
@@ -46,42 +48,42 @@ export const REAGENTS: Reagent[] = [
   { id: 'cu', name: '铜片', formula: 'Cu', category: 'metal', solid: true },
   { id: 'zn', name: '锌粒', formula: 'Zn', category: 'metal', solid: true },
   /* 酸 */
-  { id: 'dil-hcl', name: '稀盐酸', formula: 'HCl(稀)', category: 'acid' },
-  { id: 'conc-hcl', name: '浓盐酸', formula: 'HCl(浓)', category: 'acid' },
-  { id: 'dil-h2so4', name: '稀硫酸', formula: 'H₂SO₄(稀)', category: 'acid' },
+  { id: 'dil-hcl', name: '稀盐酸', formula: 'HCl(稀)', category: 'acid', aqueous: true },
+  { id: 'conc-hcl', name: '浓盐酸', formula: 'HCl(浓)', category: 'acid', aqueous: true },
+  { id: 'dil-h2so4', name: '稀硫酸', formula: 'H₂SO₄(稀)', category: 'acid', aqueous: true },
   { id: 'conc-h2so4', name: '浓硫酸', formula: 'H₂SO₄(浓)', category: 'acid' },
   { id: 'conc-hno3', name: '浓硝酸', formula: 'HNO₃(浓)', category: 'acid' },
-  { id: 'acetic', name: '乙酸', formula: 'CH₃COOH', category: 'acid', solutionColor: '#f4f7ee' },
+  { id: 'acetic', name: '乙酸', formula: 'CH₃COOH', category: 'acid', solutionColor: '#f4f7ee', aqueous: true },
   /* 碱 */
-  { id: 'naoh-sol', name: 'NaOH 溶液', formula: 'NaOH', category: 'base' },
-  { id: 'caoh2-sol', name: '澄清石灰水', formula: 'Ca(OH)₂', category: 'base' },
-  { id: 'ammonia', name: '氨水', formula: 'NH₃·H₂O', category: 'base' },
+  { id: 'naoh-sol', name: 'NaOH 溶液', formula: 'NaOH', category: 'base', aqueous: true },
+  { id: 'caoh2-sol', name: '澄清石灰水', formula: 'Ca(OH)₂', category: 'base', aqueous: true },
+  { id: 'ammonia', name: '氨水', formula: 'NH₃·H₂O', category: 'base', aqueous: true },
   { id: 'caoh2-solid', name: '熟石灰固体', formula: 'Ca(OH)₂', category: 'base', solid: true },
   /* 盐 */
   { id: 'nh4cl-solid', name: '氯化铵固体', formula: 'NH₄Cl', category: 'salt', solid: true },
-  { id: 'na2co3', name: '碳酸钠溶液', formula: 'Na₂CO₃', category: 'salt' },
+  { id: 'na2co3', name: '碳酸钠溶液', formula: 'Na₂CO₃', category: 'salt', aqueous: true },
   { id: 'nahco3', name: '碳酸氢钠', formula: 'NaHCO₃', category: 'salt', solid: true },
   { id: 'caco3', name: '石灰石', formula: 'CaCO₃', category: 'salt', solid: true },
-  { id: 'cuso4', name: 'CuSO₄ 溶液', formula: 'CuSO₄', category: 'salt', solutionColor: '#4a90d9' },
-  { id: 'fecl3', name: 'FeCl₃ 溶液', formula: 'FeCl₃', category: 'salt', solutionColor: '#d9a441' },
-  { id: 'feso4', name: '新制 FeSO₄ 溶液', formula: 'FeSO₄', category: 'salt', solutionColor: '#8fce8f' },
-  { id: 'alcl3', name: 'AlCl₃ 溶液', formula: 'AlCl₃', category: 'salt' },
-  { id: 'agno3', name: 'AgNO₃ 溶液', formula: 'AgNO₃', category: 'salt' },
-  { id: 'kscn', name: 'KSCN 溶液', formula: 'KSCN', category: 'salt' },
-  { id: 'ki-starch', name: '淀粉 KI 溶液', formula: 'KI + 淀粉', category: 'salt', solutionColor: '#f5f2e8' },
+  { id: 'cuso4', name: 'CuSO₄ 溶液', formula: 'CuSO₄', category: 'salt', solutionColor: '#4a90d9', aqueous: true },
+  { id: 'fecl3', name: 'FeCl₃ 溶液', formula: 'FeCl₃', category: 'salt', solutionColor: '#d9a441', aqueous: true },
+  { id: 'feso4', name: '新制 FeSO₄ 溶液', formula: 'FeSO₄', category: 'salt', solutionColor: '#8fce8f', aqueous: true },
+  { id: 'alcl3', name: 'AlCl₃ 溶液', formula: 'AlCl₃', category: 'salt', aqueous: true },
+  { id: 'agno3', name: 'AgNO₃ 溶液', formula: 'AgNO₃', category: 'salt', aqueous: true },
+  { id: 'kscn', name: 'KSCN 溶液', formula: 'KSCN', category: 'salt', aqueous: true },
+  { id: 'ki-starch', name: '淀粉 KI 溶液', formula: 'KI + 淀粉', category: 'salt', solutionColor: '#f5f2e8', aqueous: true },
   { id: 'kmno4', name: '高锰酸钾', formula: 'KMnO₄', category: 'salt', solid: true, solutionColor: '#7a3fa0' },
-  { id: 'agno3-amm', name: '银氨溶液', formula: 'Ag(NH₃)₂OH', category: 'salt', solutionColor: '#f7f8f5' },
+  { id: 'agno3-amm', name: '银氨溶液', formula: 'Ag(NH₃)₂OH', category: 'salt', solutionColor: '#f7f8f5', aqueous: true },
   /* 氧化物 */
   { id: 'mno2', name: '二氧化锰', formula: 'MnO₂', category: 'oxide', solid: true },
   { id: 'na2o2', name: '过氧化钠', formula: 'Na₂O₂', category: 'oxide', solid: true },
   { id: 'fe2o3', name: '氧化铁', formula: 'Fe₂O₃', category: 'oxide', solid: true },
   /* 有机物 */
   { id: 'ethanol', name: '无水乙醇', formula: 'C₂H₅OH', category: 'organic', solutionColor: '#f7f8f5' },
-  { id: 'glucose', name: '葡萄糖溶液', formula: 'C₆H₁₂O₆', category: 'organic', solutionColor: '#f7f8f5' },
-  { id: 'starch-sol', name: '淀粉溶液', formula: '(C₆H₁₀O₅)ₙ', category: 'organic', solutionColor: '#f7f7f0' },
+  { id: 'glucose', name: '葡萄糖溶液', formula: 'C₆H₁₂O₆', category: 'organic', solutionColor: '#f7f8f5', aqueous: true },
+  { id: 'starch-sol', name: '淀粉溶液', formula: '(C₆H₁₀O₅)ₙ', category: 'organic', solutionColor: '#f7f7f0', aqueous: true },
   /* 其他 */
-  { id: 'water', name: '蒸馏水', formula: 'H₂O', category: 'other', solutionColor: '#dceef5' },
-  { id: 'h2o2', name: '双氧水', formula: 'H₂O₂', category: 'other', solutionColor: '#f2f8fb' },
+  { id: 'water', name: '蒸馏水', formula: 'H₂O', category: 'other', solutionColor: '#dceef5', aqueous: true },
+  { id: 'h2o2', name: '双氧水', formula: 'H₂O₂', category: 'other', solutionColor: '#f2f8fb', aqueous: true },
   { id: 'phenolphthalein', name: '酚酞试液', formula: '—', category: 'other' },
   { id: 'litmus', name: '紫色石蕊试液', formula: '—', category: 'other', solutionColor: '#8e7bb5' },
 ]
@@ -89,6 +91,55 @@ export const REAGENTS: Reagent[] = [
 export const REAGENT_MAP: Record<string, Reagent> = Object.fromEntries(
   REAGENTS.map((r) => [r.id, r])
 )
+
+/** 常用别名 → 试剂 id（供输入框检索） */
+const SYNONYMS: Record<string, string> = {
+  水: 'water', 蒸馏水: 'water', h2o: 'water',
+  盐酸: 'dil-hcl', 稀盐酸: 'dil-hcl', 浓盐酸: 'conc-hcl',
+  硫酸: 'dil-h2so4', 稀硫酸: 'dil-h2so4', 浓硫酸: 'conc-h2so4',
+  浓硝酸: 'conc-hno3',
+  醋酸: 'acetic',
+  烧碱: 'naoh-sol', 氢氧化钠: 'naoh-sol', 苛性钠: 'naoh-sol',
+  石灰水: 'caoh2-sol', 澄清石灰水: 'caoh2-sol',
+  熟石灰: 'caoh2-solid', 消石灰: 'caoh2-solid', 氢氧化钙: 'caoh2-solid',
+  氨水: 'ammonia',
+  小苏打: 'nahco3', 碳酸氢钠: 'nahco3',
+  纯碱: 'na2co3', 苏打: 'na2co3', 碳酸钠: 'na2co3',
+  石灰石: 'caco3', 大理石: 'caco3', 碳酸钙: 'caco3',
+  双氧水: 'h2o2', 过氧化氢: 'h2o2',
+  铁粉: 'fe', 铁: 'fe', 铁钉: 'fe', 铁片: 'fe',
+  铜: 'cu', 铜片: 'cu', 铜粉: 'cu', 铜丝: 'cu',
+  锌: 'zn', 锌粒: 'zn', 锌粉: 'zn',
+  镁: 'mg', 镁条: 'mg', 镁粉: 'mg',
+  铝: 'al', 铝片: 'al', 铝粉: 'al',
+  钠: 'na', 金属钠: 'na', 钠块: 'na',
+  二氧化锰: 'mno2', mno2: 'mno2',
+  过氧化钠: 'na2o2',
+  氧化铁: 'fe2o3', 三氧化二铁: 'fe2o3',
+  硫酸铜: 'cuso4', 氯化铁: 'fecl3', 三氯化铁: 'fecl3',
+  硫酸亚铁: 'feso4', 氯化铝: 'alcl3', 三氯化铝: 'alcl3',
+  硝酸银: 'agno3', 硫氰化钾: 'kscn', kscn: 'kscn',
+  高锰酸钾: 'kmno4', kmno4: 'kmno4',
+  银氨溶液: 'agno3-amm', 托伦试剂: 'agno3-amm',
+  碘化钾淀粉: 'ki-starch', 淀粉碘化钾: 'ki-starch',
+  酒精: 'ethanol', 无水乙醇: 'ethanol',
+  葡萄糖: 'glucose', 淀粉: 'starch-sol',
+  酚酞: 'phenolphthalein', 石蕊: 'litmus', 紫色石蕊: 'litmus',
+  氯化铵: 'nh4cl-solid',
+}
+
+/** 按用户输入查找试剂：别名 → 名称全等 → 化学式 → 名称包含 */
+export function findReagentByInput(input: string): Reagent | undefined {
+  const s = input.trim().toLowerCase()
+  if (!s) return undefined
+  const synId = SYNONYMS[input.trim()]
+  if (synId) return REAGENT_MAP[synId]
+  return (
+    REAGENTS.find((r) => r.name.toLowerCase() === s) ??
+    REAGENTS.find((r) => r.formula.toLowerCase().replace(/[₂₃₄₄]/g, '') === s.replace(/[₂₃₄]/g, '')) ??
+    REAGENTS.find((r) => s.includes(r.name.toLowerCase()))
+  )
+}
 
 export const CATEGORY_LABELS: Array<{ id: ReagentCategory | 'all'; label: string }> = [
   { id: 'all', label: '全部' },
@@ -159,10 +210,24 @@ export const REACTIONS: Reaction[] = [
   },
   /* ── 钠 ── */
   {
-    id: 'r-na-water', name: '钠与水反应',
+    id: 'r-na-water', name: '钠与水（或水溶液中的水）反应',
     reactants: ['na', 'water'], condition: 'rt', gas: 'h2',
-    phenomenon: '钠熔成闪亮小球浮在水面，四处游动，发出嘶嘶声，逐渐变小直至消失。',
+    phenomenon: '钠熔成闪亮小球浮在液面上，四处游动，发出嘶嘶声，逐渐变小直至消失——遇到 NaOH 溶液、CuSO₄ 溶液等水溶液时，钠也是先与水反应。',
     equation: '2Na + 2H₂O → 2NaOH + H₂↑',
+    experimentId: 'bx11',
+  },
+  {
+    id: 'r-na-dil-hcl', name: '钠与稀盐酸反应',
+    reactants: ['na', 'dil-hcl'], condition: 'rt', gas: 'h2',
+    phenomenon: '比与水反应更剧烈，钠球在液面快速游动并消失，冒出大量无色气体（H₂）——酸中的 H⁺ 浓度更高。',
+    equation: '2Na + 2HCl → 2NaCl + H₂↑',
+    experimentId: 'bx11',
+  },
+  {
+    id: 'r-na-dil-h2so4', name: '钠与稀硫酸反应',
+    reactants: ['na', 'dil-h2so4'], condition: 'rt', gas: 'h2',
+    phenomenon: '剧烈反应，钠迅速熔成小球游动并消失，冒出大量无色气体（H₂）。',
+    equation: '2Na + H₂SO₄(稀) → Na₂SO₄ + H₂↑',
     experimentId: 'bx11',
   },
   {
@@ -229,6 +294,22 @@ export const REACTIONS: Reaction[] = [
     phenomenon: '铁粉逐渐溶解，冒出少量无色气泡（H₂），溶液变为浅绿色（Fe²⁺）。',
     equation: 'Fe + H₂SO₄(稀) → FeSO₄ + H₂↑',
     experimentId: 'bx2',
+  },
+  {
+    id: 'r-fe-dil-hcl', name: '铁与稀盐酸反应',
+    reactants: ['fe', 'dil-hcl'], condition: 'rt', gas: 'h2',
+    solutionColor: '#8fce8f',
+    phenomenon: '铁粉逐渐溶解，冒出少量无色气泡（H₂），溶液变为浅绿色（Fe²⁺）。',
+    equation: 'Fe + 2HCl → FeCl₂ + H₂↑',
+    experimentId: 'bx2',
+  },
+  {
+    id: 'r-fecl3-naoh', name: 'FeCl₃ 与 NaOH 反应',
+    reactants: ['fecl3', 'naoh-sol'], condition: 'rt',
+    precipitate: { color: '#b3541e', name: '红褐色沉淀 Fe(OH)₃' },
+    phenomenon: '立即生成红褐色沉淀（Fe(OH)₃）——注意这是沉淀，不是胶体；胶体要用饱和 FeCl₃ 滴入沸水制得。',
+    equation: 'Fe³⁺ + 3OH⁻ → Fe(OH)₃↓',
+    experimentId: 'bx10',
   },
   {
     id: 'r-fecl3-kscn', name: 'Fe³⁺ 的检验（KSCN）',
@@ -414,6 +495,21 @@ export const REACTIONS: Reaction[] = [
     phenomenon: '生成蓝色絮状沉淀（Cu(OH)₂）。',
     equation: 'Cu²⁺ + 2OH⁻ → Cu(OH)₂↓',
   },
+  {
+    id: 'r-agno3-naoh', name: 'AgNO₃ 与 NaOH 反应',
+    reactants: ['agno3', 'naoh-sol'], condition: 'rt',
+    precipitate: { color: '#6b6b6b', name: '棕黑色沉淀 Ag₂O' },
+    phenomenon: '先生成白色 AgOH 沉淀，立即脱水变为棕黑色 Ag₂O。',
+    equation: '2Ag⁺ + 2OH⁻ → Ag₂O↓ + H₂O',
+  },
+  {
+    id: 'r-zn-cuso4', name: '锌与硫酸铜反应（置换）',
+    reactants: ['zn', 'cuso4'], condition: 'rt',
+    precipitate: { color: '#b5563c', name: '红色固体 Cu' },
+    solutionColor: '#dceef5',
+    phenomenon: '锌粒表面析出红色固体（Cu），蓝色溶液逐渐变浅——活动性 Zn > Cu。',
+    equation: 'Zn + CuSO₄ → ZnSO₄ + Cu',
+  },
 ]
 
 /** 气体与后加试剂的二次反应（如 CO₂ 使石灰水变浑浊） */
@@ -466,20 +562,30 @@ export function findReaction(
   contents: string[],
   condition: ReactionCondition
 ): Reaction | undefined {
+  // 有效物种 = 直接加入的试剂 + 水溶液试剂隐含的「水」
+  // （钠块遇到 NaOH 溶液、CuSO₄ 溶液等，都会与其中的水反应）
+  const species = new Set<string>(contents)
+  for (const id of contents) {
+    if (REAGENT_MAP[id]?.aqueous) species.add('water')
+  }
+
   const candidates = REACTIONS.filter(
     (r) =>
       r.condition === condition &&
-      r.reactants.every((id) => contents.includes(id)) &&
-      // 试剂数量要能覆盖反应物（不要求完全一致，允许自由组合）
-      contents.some((id) => r.reactants.includes(id))
+      r.reactants.length > 0 &&
+      r.reactants.every((id) => species.has(id))
   )
   if (candidates.length === 0) return undefined
-  // 优先：反应物覆盖最多、带实验映射的
-  return candidates.sort(
-    (a, b) =>
+  // 优先级：直接命中的具体试剂越多越好（具体反应 > 隐含水反应），
+  // 其次反应物覆盖数量，再次带实验映射的
+  return candidates.sort((a, b) => {
+    const concrete = (r: Reaction) => r.reactants.filter((id) => contents.includes(id)).length
+    return (
+      concrete(b) - concrete(a) ||
       b.reactants.length - a.reactants.length ||
       (b.experimentId ? 1 : 0) - (a.experimentId ? 1 : 0)
-  )[0]
+    )
+  })[0]
 }
 
 export function findGasReaction(gas: GasId, reagent: string): GasReaction | undefined {

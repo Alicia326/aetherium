@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Eraser, Flame, FlaskConical, Lightbulb, Sparkles } from 'lucide-react'
+import { Eraser, Flame, FlaskConical, Lightbulb, Plus, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,6 +9,7 @@ import {
   REAGENTS,
   REAGENT_MAP,
   findGasReaction,
+  findReagentByInput,
   findReaction,
   type GasId,
   type ReagentCategory,
@@ -59,6 +60,7 @@ export function LabBench() {
   const [log, setLog] = useState<LogEntry[]>([])
   const [detectedId, setDetectedId] = useState<string | null>(null)
   const [category, setCategory] = useState<ReagentCategory | 'all'>('all')
+  const [customInput, setCustomInput] = useState('')
 
   const filteredReagents = useMemo(
     () => (category === 'all' ? REAGENTS : REAGENTS.filter((r) => r.category === category)),
@@ -181,6 +183,32 @@ export function LabBench() {
     setState(EMPTY_STATE)
     setDetectedId(null)
     setLog([])
+    setCustomInput('')
+  }
+
+  /** 输入框加入试剂：能匹配库里试剂则正常参与反应，否则作为自定义试剂 */
+  function addFromInput() {
+    const input = customInput.trim()
+    if (!input) return
+    const known = findReagentByInput(input)
+    if (known) {
+      if (contents.includes(known.id)) {
+        pushLog(`器皿中已有 ${known.name}。`, 'action')
+      } else {
+        pushLog(`输入「${input}」识别为：${known.name}（${known.formula}）`, 'action')
+        addReagent(known.id)
+      }
+      setCustomInput('')
+      return
+    }
+    const id = `custom-${++logSeq}`
+    setContents((prev) => [...prev, id])
+    setState((prev) => ({ ...prev, solutionColor: prev.solutionColor ?? CLEAR_LIQUID }))
+    pushLog(
+      `加入「${input}」（自定义试剂，不在预设反应库中），未见明显现象。`,
+      'add'
+    )
+    setCustomInput('')
   }
 
   const experiment = detectedId ? findExperiment(detectedId) : undefined
@@ -270,6 +298,21 @@ export function LabBench() {
 
         {/* 试剂架 */}
         <div className="space-y-2">
+          {/* 自定义输入 */}
+          <div className="flex items-center gap-2">
+            <input
+              value={customInput}
+              onChange={(e) => setCustomInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') addFromInput()
+              }}
+              placeholder="直接输入试剂名，如：水、小苏打、稀盐酸、NaOH、FeCl₃……"
+              className="min-w-0 grow rounded-[10px] border border-line bg-white px-3 py-1.5 text-sm text-ink outline-none placeholder:text-ink-muted/60 focus:border-primary/60"
+            />
+            <Button size="sm" onClick={addFromInput}>
+              <Plus /> 加入
+            </Button>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {CATEGORY_LABELS.map((c) => (
               <button
