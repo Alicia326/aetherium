@@ -3,7 +3,10 @@ import runtime from './rdfz-runtime/server.cjs'
 const { startLessonApplication } = runtime
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status,
-  headers: { 'content-type': 'application/json; charset=utf-8' },
+  headers: {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'private, no-store',
+  },
 })
 
 function convertContent(content) {
@@ -22,9 +25,12 @@ function convertContent(content) {
 
 startLessonApplication(async ({ request, context, pathSegments, runtimeServices }) => {
   const route = pathSegments.slice(1).join('/')
+  // 探活不要求身份，不初始化数据目录，不写盘。
   if (request.method === 'GET' && route === 'health') return json({ ok: true })
   if (request.method === 'GET' && route === 'session') return json({ student: context.student ?? null })
   if (request.method !== 'POST' || route !== 'chat') return json({ error: { message: '接口不存在' } }, 404)
+  if (!context.student) return json({ error: { message: '请先通过平台完成学生登录' } }, 401)
+  if (!context.dataScope) return json({ error: { message: '缺少课件数据作用域，请检查课件使用班级设置' } }, 403)
 
   let messages
   try {
