@@ -232,7 +232,7 @@ export function ExamPractice() {
   async function startDrill() {
     if (selectedKps.length === 0) return
     const topicKp = selectedKps.join(' ')
-    let related: ExamQuestion[] | null = null
+    let related: ExamQuestion[] | null
     const local = localMatchQuestions(topicKp, pool)
     if (local && local.questions.length > 0) {
       related = local.questions
