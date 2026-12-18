@@ -1,0 +1,511 @@
+import { useMemo, useState } from 'react'
+import { Eraser, Flame, FlaskConical, Lightbulb, Sparkles } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  CATEGORY_LABELS,
+  GASES,
+  REAGENTS,
+  REAGENT_MAP,
+  findGasReaction,
+  findReaction,
+  type GasId,
+  type ReagentCategory,
+} from '@/data/labReactions'
+import { findExperiment } from '@/data/experiments'
+import { cn } from '@/lib/utils'
+
+type VesselId = 'flask' | 'conical' | 'tube' | 'beaker'
+
+const VESSELS: Array<{ id: VesselId; label: string }> = [
+  { id: 'flask', label: '圆底烧瓶' },
+  { id: 'conical', label: '锥形瓶' },
+  { id: 'tube', label: '试管' },
+  { id: 'beaker', label: '烧杯' },
+]
+
+interface LogEntry {
+  id: number
+  text: string
+  equation?: string
+  kind: 'add' | 'phenomenon' | 'action'
+}
+
+interface LabState {
+  gas: GasId | null
+  solutionColor: string | null
+  precipitate: { color: string; name: string } | null
+  flameColor: string | null
+}
+
+const EMPTY_STATE: LabState = {
+  gas: null,
+  solutionColor: null,
+  precipitate: null,
+  flameColor: null,
+}
+
+/** 无色透明液体在场景里的颜色 */
+const CLEAR_LIQUID = '#e3eef2'
+
+let logSeq = 0
+
+export function LabBench() {
+  const [vessel, setVessel] = useState<VesselId>('flask')
+  const [contents, setContents] = useState<string[]>([])
+  const [heating, setHeating] = useState(false)
+  const [state, setState] = useState<LabState>(EMPTY_STATE)
+  const [log, setLog] = useState<LogEntry[]>([])
+  const [detectedId, setDetectedId] = useState<string | null>(null)
+  const [category, setCategory] = useState<ReagentCategory | 'all'>('all')
+
+  const filteredReagents = useMemo(
+    () => (category === 'all' ? REAGENTS : REAGENTS.filter((r) => r.category === category)),
+    [category]
+  )
+
+  function pushLog(text: string, kind: LogEntry['kind'], equation?: string) {
+    setLog((prev) => [{ id: ++logSeq, text, kind, equation }, ...prev].slice(0, 40))
+  }
+
+  /** 把一条反应的结果画到场景里并记录 */
+  function applyReaction(opts: {
+    name?: string
+    phenomenon: string
+    equation?: string
+    gas?: GasId
+    solutionColor?: string
+    precipitate?: { color: string; name: string }
+    flameColor?: string
+    experimentId?: string
+  }) {
+    setState((prev) => ({
+      gas: opts.gas ?? prev.gas,
+      solutionColor: opts.solutionColor ?? prev.solutionColor,
+      precipitate: opts.precipitate ?? prev.precipitate,
+      flameColor: opts.flameColor ?? prev.flameColor,
+    }))
+    pushLog(opts.name ? `【${opts.name}】${opts.phenomenon}` : opts.phenomenon, 'phenomenon', opts.equation)
+    if (opts.experimentId) setDetectedId(opts.experimentId)
+  }
+
+  function addReagent(id: string) {
+    if (contents.includes(id)) return
+    const next = [...contents, id]
+    setContents(next)
+    const r = REAGENT_MAP[id]
+    // 液体类试剂让器皿出现液体；无色液体也显示为极浅色
+    setState((prev) => ({
+      ...prev,
+      solutionColor: prev.solutionColor ?? (r.solid ? null : (r.solutionColor ?? CLEAR_LIQUID)),
+    }))
+    // 1) 器皿里已有气体时，优先判定「气体 + 新加试剂」的二次反应
+    if (state.gas) {
+      const gr = findGasReaction(state.gas, id)
+      if (gr) {
+        applyReaction({
+          name: '气体反应',
+          phenomenon: gr.phenomenon,
+          equation: gr.equation,
+          solutionColor: gr.solutionColor,
+          precipitate: gr.precipitate,
+          experimentId: gr.experimentId,
+        })
+        return
+      }
+    }
+    // 2) 常温反应
+    const rt = findReaction(next, 'rt')
+    if (rt) {
+      applyReaction({
+        name: rt.name,
+        phenomenon: rt.phenomenon,
+        equation: rt.equation,
+        gas: rt.gas,
+        solutionColor: rt.solutionColor,
+        precipitate: rt.precipitate,
+        flameColor: rt.flameColor,
+        experimentId: rt.experimentId,
+      })
+    } else {
+      pushLog(`加入 ${r.name}，未见明显现象。`, 'add')
+    }
+  }
+
+  function toggleHeating() {
+    const next = !heating
+    setHeating(next)
+    if (!next) {
+      pushLog('熄灭酒精灯。', 'action')
+      return
+    }
+    pushLog('点燃酒精灯，开始加热……', 'action')
+    const r = findReaction(contents, 'heat')
+    if (r) {
+      applyReaction({
+        name: r.name,
+        phenomenon: r.phenomenon,
+        equation: r.equation,
+        gas: r.gas,
+        solutionColor: r.solutionColor,
+        precipitate: r.precipitate,
+        flameColor: r.flameColor,
+        experimentId: r.experimentId,
+      })
+    }
+  }
+
+  function ignite() {
+    pushLog('在火焰上灼烧……', 'action')
+    const r = findReaction(contents, 'ignite')
+    if (r) {
+      applyReaction({
+        name: r.name,
+        phenomenon: r.phenomenon,
+        equation: r.equation,
+        gas: r.gas,
+        solutionColor: r.solutionColor,
+        precipitate: r.precipitate,
+        flameColor: r.flameColor,
+        experimentId: r.experimentId,
+      })
+    } else {
+      pushLog('灼烧片刻，未见明显现象。', 'phenomenon')
+    }
+  }
+
+  function resetBench() {
+    setContents([])
+    setHeating(false)
+    setState(EMPTY_STATE)
+    setDetectedId(null)
+    setLog([])
+  }
+
+  const experiment = detectedId ? findExperiment(detectedId) : undefined
+  const gasInfo = state.gas ? GASES[state.gas] : null
+
+  return (
+    <Card className="mx-auto w-full max-w-[900px]">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FlaskConical className="h-[18px] w-[18px] text-[#d9a441]" /> 虚拟实验台 · 自由尝试
+        </CardTitle>
+        <CardDescription>
+          选器材 → 加试剂 → 点燃酒精灯 / 灼烧，自由组合，不需要对着某个实验做。
+          当试剂组合恰好对应高中课本实验时，会自动识别并标出对应实验和易错点。
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* 器材 + 操作 */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-ink-muted">器材：</span>
+          {VESSELS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => setVessel(v.id)}
+              className={cn(
+                'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                vessel === v.id
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-line bg-white text-ink-muted hover:border-primary/40 hover:text-primary'
+              )}
+            >
+              {v.label}
+            </button>
+          ))}
+          <span className="grow" />
+          <Button size="sm" variant={heating ? 'danger' : 'soft'} onClick={toggleHeating}>
+            <Flame /> {heating ? '熄灭酒精灯' : '点燃酒精灯'}
+          </Button>
+          <Button size="sm" variant="soft" onClick={ignite}>
+            <Sparkles /> 灼烧
+          </Button>
+          <Button size="sm" variant="ghost" onClick={resetBench}>
+            <Eraser /> 清洗倒空
+          </Button>
+        </div>
+
+        {/* 实验场景 */}
+        <div className="overflow-hidden rounded-[14px] border border-line/70 bg-gradient-to-b from-[#f7faf9] to-[#eef4f1]">
+          <LabScene
+            vessel={vessel}
+            heating={heating}
+            solutionColor={state.solutionColor}
+            precipitate={state.precipitate}
+            flameColor={state.flameColor}
+            gasInfo={gasInfo}
+          />
+        </div>
+
+        {/* 识别到的实验 */}
+        {experiment && (
+          <div className="rounded-[12px] border border-primary/25 bg-primary-soft/60 p-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className="bg-primary text-white">
+                <Lightbulb className="size-3" /> 识别到高中实验
+              </Badge>
+              <span className="text-sm font-bold text-primary-dark">{experiment.name}</span>
+              <Badge variant="muted" className="text-ink-muted">
+                {experiment.part} · {experiment.book}
+              </Badge>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              实验目的：{experiment.purpose}
+            </p>
+            <ul className="mt-1.5 space-y-1">
+              {experiment.mistakes.slice(0, 2).map((m, i) => (
+                <li key={i} className="text-xs leading-relaxed text-ink">
+                  ⚠️ 易错点 {i + 1}：{m}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-[11px] text-ink-muted/80">
+              完整易错点见下方「高中化学实验 · 易错点速查」。识别只看试剂组合是否对应，不要求完全按课本步骤操作。
+            </p>
+          </div>
+        )}
+
+        {/* 试剂架 */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORY_LABELS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCategory(c.id)}
+                className={cn(
+                  'cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors',
+                  category === c.id
+                    ? 'bg-primary text-white'
+                    : 'bg-primary-soft/70 text-ink-muted hover:text-primary'
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {filteredReagents.map((r) => {
+              const inVessel = contents.includes(r.id)
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  disabled={inVessel}
+                  onClick={() => addReagent(r.id)}
+                  title={r.formula}
+                  className={cn(
+                    'cursor-pointer rounded-lg border px-2.5 py-1 text-xs transition-colors',
+                    inVessel
+                      ? 'cursor-not-allowed border-line/60 bg-line/20 text-ink-muted/50 line-through'
+                      : 'border-line bg-white text-ink hover:border-primary/50 hover:bg-primary-soft/50 hover:text-primary-dark'
+                  )}
+                >
+                  {r.name}
+                  {r.solid && <span className="ml-1 text-[10px] text-ink-muted/70">固</span>}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* 现象记录 */}
+        <div className="rounded-[12px] border border-line/70 bg-white/80 p-3">
+          <p className="mb-1.5 text-xs font-bold text-ink-muted">现象记录</p>
+          {log.length === 0 ? (
+            <p className="text-xs text-ink-muted/70">
+              还没有操作。试试：加入「二氧化锰」和「浓盐酸」，再点燃酒精灯……
+            </p>
+          ) : (
+            <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
+              {log.map((e) => (
+                <li
+                  key={e.id}
+                  className={cn(
+                    'text-xs leading-relaxed',
+                    e.kind === 'phenomenon' && 'font-medium text-primary-dark',
+                    e.kind === 'action' && 'text-ink-muted/80',
+                    e.kind === 'add' && 'text-ink-muted'
+                  )}
+                >
+                  {e.text}
+                  {e.equation && (
+                    <span className="mt-0.5 block font-mono text-[11px] text-ink-muted/80">
+                      {e.equation}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+/* ───────────────── 场景绘制 ───────────────── */
+
+const GLASS = '#cfe0da'
+const GLASS_STROKE = '#8fb0a6'
+
+function LabScene(props: {
+  vessel: VesselId
+  heating: boolean
+  solutionColor: string | null
+  precipitate: { color: string; name: string } | null
+  flameColor: string | null
+  gasInfo: { name: string; formula: string; color: string; note: string } | null
+}) {
+  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo } = props
+  return (
+    <svg
+      viewBox="0 0 460 280"
+      className="mx-auto block h-auto w-full max-w-[460px]"
+      role="img"
+      aria-label="虚拟化学实验台场景"
+    >
+      <style>{`
+        @keyframes lab-bub { 0% { transform: translateY(0); opacity: .9 } 100% { transform: translateY(-26px); opacity: 0 } }
+        @keyframes lab-gas { 0% { transform: translateY(0); opacity: .85 } 50% { opacity: .55 } 100% { transform: translateY(-8px); opacity: .25 } }
+        @keyframes lab-flame { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(1.22) } }
+        .lab-bub { animation: lab-bub 1.4s linear infinite; }
+        .lab-gas { animation: lab-gas 2.2s ease-in-out infinite; }
+        .lab-flame { animation: lab-flame .35s ease-in-out infinite; transform-origin: center bottom; }
+      `}</style>
+
+      {/* 桌面 */}
+      <rect x="30" y="228" width="400" height="10" rx="4" fill="#d9c9a8" />
+      <rect x="30" y="238" width="400" height="6" fill="#c4b190" />
+
+      {/* 铁架台 */}
+      <rect x="96" y="120" width="6" height="110" fill="#8a9aa0" />
+      <rect x="96" y="128" width="70" height="6" rx="3" fill="#8a9aa0" />
+      <circle cx="164" cy="131" r="4" fill="#6f838b" />
+
+      {/* 酒精灯（加热时） */}
+      {heating && (
+        <g>
+          <path d="M196 246 q14 -4 28 0 l-3 12 h-22 z" fill="#9db4bd" />
+          <ellipse className="lab-flame" cx="210" cy="236" rx="7" ry="14" fill="#f59e42" />
+          <ellipse className="lab-flame" cx="210" cy="240" rx="4" ry="8" fill="#fbd45c" />
+        </g>
+      )}
+
+      {/* 器皿 */}
+      <VesselShape vessel={vessel} />
+
+      {/* 液体 */}
+      {solutionColor && <LiquidFill vessel={vessel} color={solutionColor} />}
+
+      {/* 沉淀 */}
+      {precipitate && (
+        <ellipse cx="210" cy={vessel === 'tube' ? 208 : 210} rx="26" ry="7" fill={precipitate.color} opacity="0.9" />
+      )}
+
+      {/* 气泡（有液体且有气体时） */}
+      {gasInfo && solutionColor && (
+        <g>
+          {[0, 1, 2, 3].map((i) => (
+            <circle
+              key={i}
+              className="lab-bub"
+              cx={196 + i * 10}
+              cy={vessel === 'tube' ? 200 : 198}
+              r={3 + (i % 2)}
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="1.6"
+              style={{ animationDelay: `${i * 0.35}s` }}
+            />
+          ))}
+        </g>
+      )}
+
+      {/* 气体云 */}
+      {gasInfo && (
+        <g className="lab-gas">
+          <ellipse cx="230" cy="82" rx="58" ry="26" fill={gasInfo.color} opacity="0.75" />
+          <ellipse cx="268" cy="70" rx="34" ry="16" fill={gasInfo.color} opacity="0.55" />
+          <text x="230" y="78" textAnchor="middle" fontSize="13" fontWeight="700" fill="#274036">
+            {gasInfo.formula} {gasInfo.name}
+          </text>
+          <text x="230" y="94" textAnchor="middle" fontSize="10" fill="#274036" opacity="0.8">
+            {gasInfo.note}
+          </text>
+        </g>
+      )}
+
+      {/* 焰色试验火焰 */}
+      {flameColor && !gasInfo && (
+        <g>
+          <ellipse className="lab-flame" cx="230" cy="150" rx="46" ry="30" fill={flameColor} opacity="0.8" />
+          <ellipse className="lab-flame" cx="230" cy="158" rx="24" ry="16" fill="#ffffff" opacity="0.5" />
+        </g>
+      )}
+    </svg>
+  )
+}
+
+function VesselShape({ vessel }: { vessel: VesselId }) {
+  const common = { fill: GLASS, fillOpacity: 0.35, stroke: GLASS_STROKE, strokeWidth: 2.5 }
+  if (vessel === 'flask') {
+    return (
+      <g>
+        <rect x="202" y="106" width="16" height="34" {...common} />
+        <circle cx="210" cy="172" r="46" {...common} />
+        <rect x="196" y="100" width="28" height="8" rx="3" {...common} />
+      </g>
+    )
+  }
+  if (vessel === 'conical') {
+    return (
+      <g>
+        <rect x="200" y="104" width="20" height="30" {...common} />
+        <path d="M200 134 L160 216 L260 216 L220 134 Z" {...common} />
+        <rect x="194" y="98" width="32" height="8" rx="3" {...common} />
+      </g>
+    )
+  }
+  if (vessel === 'tube') {
+    return (
+      <g transform="rotate(-14 210 170)">
+        <rect x="196" y="120" width="30" height="96" rx="15" {...common} />
+      </g>
+    )
+  }
+  return (
+    <g>
+      <path d="M170 130 L170 216 L250 216 L250 130" {...common} fill="none" />
+      <path d="M170 130 l-10 -9 M170 130 l12 -9" {...common} fill="none" />
+    </g>
+  )
+}
+
+function LiquidFill({ vessel, color }: { vessel: VesselId; color: string }) {
+  const isClear = color === CLEAR_LIQUID
+  const opacity = isClear ? 0.4 : 0.8
+  if (vessel === 'flask') {
+    return (
+      <path
+        d="M170 186 A46 46 0 0 0 250 186 L250 190 A46 30 0 0 1 170 190 Z"
+        fill={color}
+        opacity={opacity}
+      />
+    )
+  }
+  if (vessel === 'conical') {
+    return <path d="M180 196 L164 214 L256 214 L240 196 Z" fill={color} opacity={opacity} />
+  }
+  if (vessel === 'tube') {
+    return (
+      <g transform="rotate(-14 210 170)">
+        <rect x="199" y="188" width="24" height="24" rx="10" fill={color} opacity={opacity} />
+      </g>
+    )
+  }
+  return <rect x="174" y="196" width="72" height="18" fill={color} opacity={opacity} />
+}

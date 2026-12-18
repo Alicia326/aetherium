@@ -1,15 +1,17 @@
-import { BookOpen, Camera, History } from 'lucide-react'
+import { BookOpen, Camera, FlaskConical, History } from 'lucide-react'
 import { Toaster } from 'sonner'
 import { TopBar } from '@/components/TopBar'
 import { DiagnoseTab } from '@/components/diagnose/DiagnoseTab'
 import { GuideTab } from '@/components/guide/GuideTab'
 import { HistoryTab } from '@/components/history/HistoryTab'
+import { LabTab } from '@/components/lab/LabTab'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/utils'
 
 const TABS = [
   { id: 'diagnose' as const, label: '图片诊断', icon: Camera },
   { id: 'guide' as const, label: '引导学习', icon: BookOpen },
+  { id: 'lab' as const, label: '实验设计', icon: FlaskConical },
   { id: 'history' as const, label: '历史记录', icon: History },
 ]
 
@@ -51,6 +53,7 @@ export default function App() {
       <main key={activeTab} className="tab-panel-enter">
         {activeTab === 'diagnose' && <DiagnoseTab />}
         {activeTab === 'guide' && <GuideTab />}
+        {activeTab === 'lab' && <LabTab />}
         {activeTab === 'history' && <HistoryTab />}
       </main>
 

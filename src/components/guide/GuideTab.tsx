@@ -8,7 +8,6 @@ import { Select, Textarea } from '@/components/ui/input'
 import { Spinner } from '@/components/Spinner'
 import { Conversation } from '@/components/guide/Conversation'
 import { ExamPractice } from '@/components/guide/ExamPractice'
-import { Experiments } from '@/components/guide/Experiments'
 import { callAI, type ChatMessage } from '@/lib/ai'
 import { requireBackend } from '@/lib/guards'
 import { FOLLOWUP_SYSTEM, GUIDE1_SYSTEM, GUIDE2_SYSTEM, SUMMARY_SYSTEM } from '@/lib/prompts'
@@ -384,9 +383,6 @@ export function GuideTab() {
         </CardContent>
       </Card>
       </div>
-
-      {/* 下方：化学实验易错点速查 */}
-      <Experiments />
 
       {/* 下方：历年真题挑战 */}
       <ExamPractice />

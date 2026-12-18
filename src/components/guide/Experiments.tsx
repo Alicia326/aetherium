@@ -12,7 +12,7 @@ type PartFilter = '全部' | '必修' | '选择性必修'
 
 const PARTS: PartFilter[] = ['全部', '必修', '选择性必修']
 
-/** 引导学习页的「高中化学实验」栏：29 个必做/重点实验 + 易错点速查 */
+/** 「高中化学实验」栏：29 个必做/重点实验 + 易错点速查（现位于「实验设计」页） */
 export function Experiments() {
   const [part, setPart] = useState<PartFilter>('全部')
   const [keyword, setKeyword] = useState('')
@@ -31,7 +31,8 @@ export function Experiments() {
 
   function bringToGuide(e: ChemExperiment) {
     useSession.getState().patchGuideForm({ topic: e.name })
-    toast.success(`已把「${e.name}」带入左侧学习主题，点「生成引导问题」开始学习`)
+    useSession.getState().setTab('guide')
+    toast.success(`已把「${e.name}」带入引导学习主题，点「生成引导问题」开始学习`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 

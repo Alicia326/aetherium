@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import type { CurrentImage, DiagnosisReport, GuideEntry } from '@/types'
 import { findChapterByTopic, chapterKey, type BookId } from '@/data/textbooks'
 
-export type TabId = 'diagnose' | 'guide' | 'history'
+export type TabId = 'diagnose' | 'guide' | 'lab' | 'history'
 
 export interface GuideForm {
   topic: string
