@@ -96,7 +96,8 @@ export async function callAI(
     if (!content) throw new Error('平台模型返回内容为空，请稍后重试。')
     return content
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('身份已变化，已取消原模型请求，请重新操作。')
+    if (controller.signal.aborted)
+      throw new Error('身份已变化，已取消原模型请求，请重新操作。', { cause: error })
     throw error
   } finally {
     unsubscribe()
