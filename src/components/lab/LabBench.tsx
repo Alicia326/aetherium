@@ -50,6 +50,8 @@ interface LabState {
   flameColor: string | null
   /** 萃取分液后的两层液体（有机层 + 水层），null 表示未分层 */
   layers: { top: { color: string; name: string } | null; bottom: { color: string; name: string } | null } | null
+  /** 反应后留在溶液中的生成物试剂 id（如钠与水生成的 NaOH，可继续与酚酞等反应） */
+  generated: string[]
 }
 
 const EMPTY_STATE: LabState = {
@@ -58,6 +60,7 @@ const EMPTY_STATE: LabState = {
   precipitate: null,
   flameColor: null,
   layers: null,
+  generated: [],
 }
 
 /** 无色透明液体在场景里的颜色 */
@@ -118,12 +121,15 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     precipitate?: { color: string; name: string }
     flameColor?: string
     experimentId?: string
+    yields?: string[]
   }) {
     setState((prev) => ({
       gas: opts.gas ?? prev.gas,
       solutionColor: opts.solutionColor ?? prev.solutionColor,
       precipitate: opts.precipitate ?? prev.precipitate,
       flameColor: opts.flameColor ?? prev.flameColor,
+      layers: opts.solutionColor || opts.precipitate || opts.gas ? null : prev.layers,
+      generated: Array.from(new Set([...prev.generated, ...(opts.yields ?? [])])),
     }))
     pushLog(opts.name ? `【${opts.name}】${opts.phenomenon}` : opts.phenomenon, 'phenomenon', opts.equation)
     if (opts.equation) setLastReaction({ name: opts.name ?? '反应', equation: opts.equation })
@@ -155,8 +161,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
         return
       }
     }
-    // 2) 常温反应
-    const rt = findReaction(next, 'rt')
+    // 2) 常温反应（生成物 species 一并参与匹配）
+    const rt = findReaction(next, 'rt', { addedId: id, generated: state.generated })
     if (rt) {
       applyReaction({
         name: rt.name,
@@ -167,6 +173,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
         precipitate: rt.precipitate,
         flameColor: rt.flameColor,
         experimentId: rt.experimentId,
+        yields: rt.yields,
       })
       // 长颈漏斗液封易错点：产生气体但器皿里没有液体封住漏斗末端
       if (rt.gas && accessories.includes('thistle') && !state.solutionColor) {
@@ -193,7 +200,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       solutionColor:
         prev.solutionColor ?? (firstLiquid ? (firstLiquid.solutionColor ?? CLEAR_LIQUID) : null),
     }))
-    const rt = findReaction(next, 'rt')
+    const rt = findReaction(next, 'rt', { generated: state.generated })
     if (rt) {
       applyReaction({
         name: rt.name,
@@ -204,6 +211,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
         precipitate: rt.precipitate,
         flameColor: rt.flameColor,
         experimentId: rt.experimentId,
+        yields: rt.yields,
       })
     } else {
       pushLog(`按易错点加入：${missing.map((id) => REAGENT_MAP[id].name).join('、')}，未见明显现象（可能需要加热等条件）。`, 'add')
@@ -218,7 +226,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       return
     }
     pushLog('点燃酒精灯，开始加热……', 'action')
-    const r = findReaction(contents, 'heat')
+    const r = findReaction(contents, 'heat', { generated: state.generated })
     if (r) {
       applyReaction({
         name: r.name,
@@ -229,13 +237,14 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
         precipitate: r.precipitate,
         flameColor: r.flameColor,
         experimentId: r.experimentId,
+        yields: r.yields,
       })
     }
   }
 
   function ignite() {
     pushLog('在火焰上灼烧……', 'action')
-    const r = findReaction(contents, 'ignite')
+    const r = findReaction(contents, 'ignite', { generated: state.generated })
     if (r) {
       applyReaction({
         name: r.name,
@@ -246,6 +255,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
         precipitate: r.precipitate,
         flameColor: r.flameColor,
         experimentId: r.experimentId,
+        yields: r.yields,
       })
     } else {
       pushLog('灼烧片刻，未见明显现象。', 'phenomenon')

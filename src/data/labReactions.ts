@@ -193,6 +193,8 @@ export interface Reaction {
   solutionColor?: string
   /** 火焰颜色（灼烧 / 燃烧时） */
   flameColor?: string
+  /** 反应后留在溶液中的生成物（可继续参与后续反应，如钠与水生成 NaOH） */
+  yields?: string[]
   phenomenon: string
   equation?: string
   /** 对应高中课本实验（experiments.ts 的 id） */
@@ -239,7 +241,17 @@ export const REACTIONS: Reaction[] = [
   {
     id: 'r-na-water', name: '钠与水（或水溶液中的水）反应',
     reactants: ['na', 'water'], condition: 'rt', gas: 'h2',
-    phenomenon: '钠熔成闪亮小球浮在液面上，四处游动，发出嘶嘶声，逐渐变小直至消失——遇到 NaOH 溶液、CuSO₄ 溶液等水溶液时，钠也是先与水反应。',
+    yields: ['naoh-sol'],
+    phenomenon: '钠熔成闪亮小球浮在液面上，四处游动，发出嘶嘶声，逐渐变小直至消失——遇到 NaOH 溶液、CuSO₄ 溶液等水溶液时，钠也是先与水反应（生成的 NaOH 可使酚酞变红）。',
+    equation: '2Na + 2H₂O → 2NaOH + H₂↑',
+    experimentId: 'bx11',
+  },
+  {
+    id: 'r-na-water-phen', name: '钠与滴有酚酞的水反应',
+    reactants: ['na', 'water', 'phenolphthalein'], condition: 'rt', gas: 'h2',
+    yields: ['naoh-sol'],
+    solutionColor: '#e0708c',
+    phenomenon: '钠浮在液面熔成小球四处游动，发出嘶嘶声，钠反应后溶液呈红色——生成的 NaOH 使酚酞变红。',
     equation: '2Na + 2H₂O → 2NaOH + H₂↑',
     experimentId: 'bx11',
   },
@@ -267,7 +279,8 @@ export const REACTIONS: Reaction[] = [
   {
     id: 'r-na2o2-water', name: '过氧化钠与水反应',
     reactants: ['na2o2', 'water'], condition: 'rt', gas: 'o2',
-    phenomenon: '淡黄色固体溶解并放出大量热，产生能使带火星木条复燃的无色气体（O₂）。',
+    yields: ['naoh-sol'],
+    phenomenon: '淡黄色固体溶解并放出大量热，产生能使带火星木条复燃的无色气体（O₂），滴入酚酞变红。',
     equation: '2Na₂O₂ + 2H₂O → 4NaOH + O₂↑',
     experimentId: 'bx11',
   },
@@ -748,14 +761,17 @@ export const GAS_REACTIONS: GasReaction[] = [
 
 export function findReaction(
   contents: string[],
-  condition: ReactionCondition
+  condition: ReactionCondition,
+  opts?: { addedId?: string; generated?: string[] }
 ): Reaction | undefined {
-  // 有效物种 = 直接加入的试剂 + 水溶液试剂隐含的「水」
-  // （钠块遇到 NaOH 溶液、CuSO₄ 溶液等，都会与其中的水反应）
+  // 有效物种 = 直接加入的试剂 + 水溶液试剂隐含的「水」 + 之前反应留在溶液中的生成物
+  // （钠块遇到 NaOH 溶液、CuSO₄ 溶液等，都会与其中的水反应；
+  //   钠与水反应生成的 NaOH，滴酚酞也会变红）
   const species = new Set<string>(contents)
   for (const id of contents) {
     if (REAGENT_MAP[id]?.aqueous) species.add('water')
   }
+  for (const id of opts?.generated ?? []) species.add(id)
 
   const candidates = REACTIONS.filter(
     (r) =>
@@ -764,11 +780,15 @@ export function findReaction(
       r.reactants.every((id) => species.has(id))
   )
   if (candidates.length === 0) return undefined
-  // 优先级：直接命中的具体试剂越多越好（具体反应 > 隐含水反应），
-  // 其次反应物覆盖数量，再次带实验映射的
+  // 优先级：① 含本次新加入的试剂（避免老反应反复触发、抢走新生成物组合）；
+  // ② 直接命中的具体试剂越多越好（具体反应 > 隐含水/生成物反应），
+  // ③ 其次反应物覆盖数量，再次带实验映射的
+  const addedId = opts?.addedId
   return candidates.sort((a, b) => {
+    const hasAdded = (r: Reaction) => (addedId ? (r.reactants.includes(addedId) ? 1 : 0) : 1)
     const concrete = (r: Reaction) => r.reactants.filter((id) => contents.includes(id)).length
     return (
+      hasAdded(b) - hasAdded(a) ||
       concrete(b) - concrete(a) ||
       b.reactants.length - a.reactants.length ||
       (b.experimentId ? 1 : 0) - (a.experimentId ? 1 : 0)
