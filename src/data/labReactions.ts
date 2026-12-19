@@ -91,6 +91,7 @@ export const REAGENTS: Reagent[] = [
   { id: 'phenol', name: '苯酚溶液', formula: 'C₆H₅OH', category: 'organic', solutionColor: '#f2f2ee', aqueous: true },
   { id: 'sucrose', name: '蔗糖', formula: 'C₁₂H₂₂O₁₁', category: 'organic', solid: true },
   { id: 'benzene', name: '苯', formula: 'C₆H₆', category: 'organic', solutionColor: '#f7f7f2' },
+  { id: 'ccl4', name: '四氯化碳', formula: 'CCl₄', category: 'organic', solutionColor: '#f2f4f1' },
   /* 其他 */
   { id: 'water', name: '蒸馏水', formula: 'H₂O', category: 'other', solutionColor: '#dceef5', aqueous: true },
   { id: 'h2o2', name: '双氧水', formula: 'H₂O₂', category: 'other', solutionColor: '#f2f8fb', aqueous: true },
@@ -146,6 +147,7 @@ const SYNONYMS: Record<string, string> = {
   品红: 'fuchsin', 品红溶液: 'fuchsin',
   硫粉: 'sulfur', 硫: 'sulfur', 硫磺: 'sulfur',
   苯: 'benzene', 苯酚: 'phenol', 蔗糖: 'sucrose',
+  四氯化碳: 'ccl4', ccl4: 'ccl4', 四氯甲烷: 'ccl4',
   氯化钡: 'bacl2', bacl2: 'bacl2',
   食盐水: 'nacl-sat', 饱和氯化钠: 'nacl-sat',
   稀硝酸: 'dil-hno3',

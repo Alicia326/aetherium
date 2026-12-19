@@ -48,6 +48,8 @@ interface LabState {
   solutionColor: string | null
   precipitate: { color: string; name: string } | null
   flameColor: string | null
+  /** 萃取分液后的两层液体（有机层 + 水层），null 表示未分层 */
+  layers: { top: { color: string; name: string } | null; bottom: { color: string; name: string } | null } | null
 }
 
 const EMPTY_STATE: LabState = {
@@ -55,6 +57,7 @@ const EMPTY_STATE: LabState = {
   solutionColor: null,
   precipitate: null,
   flameColor: null,
+  layers: null,
 }
 
 /** 无色透明液体在场景里的颜色 */
@@ -304,6 +307,56 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     pushLog('玻璃棒搅拌，固体溶解加快、溶液混合均匀。', 'phenomenon')
   }
 
+  /** 萃取分液：需分液漏斗 + 萃取剂（四氯化碳/苯）+ 含碘或溴的溶液 */
+  function doExtract() {
+    if (!accessories.includes('sepfunnel')) {
+      pushLog('先装上分液漏斗才能萃取分液（「仪器」里勾选）。', 'action')
+      return
+    }
+    if (!state.solutionColor) {
+      pushLog('器皿里没有液体，没什么可萃取的。', 'action')
+      return
+    }
+    const hasIodine = contents.includes('iodine')
+    const hasBromine = contents.includes('bromine-water')
+    if (!hasIodine && !hasBromine) {
+      pushLog('萃取一般用于从水溶液里提取碘或溴——先加入碘水或溴水，再试。', 'action')
+      return
+    }
+    if (contents.includes('ethanol')) {
+      pushLog('⚠️ 易错点：酒精与水互溶，不能作萃取剂！萃取剂必须与水互不相溶、且不与溶质反应。', 'phenomenon')
+      return
+    }
+    if (!contents.includes('ccl4') && !contents.includes('benzene')) {
+      pushLog('还没加萃取剂——四氯化碳（密度比水大，下层）或苯（密度比水小，上层）都行。', 'action')
+      return
+    }
+    const solute = hasIodine
+      ? { name: '碘 I₂', organic: '#7b2d8e' }
+      : { name: '溴 Br₂', organic: '#e07a2f' }
+    const waterPale = '#e7f0f4'
+    const ccl4 = contents.includes('ccl4')
+    // 四氯化碳密度大于水 → 有机层在下；苯密度小于水 → 有机层在上
+    const organicLayer = { color: solute.organic, name: `${solute.name} 的萃取剂层` }
+    const waterLayer = { color: waterPale, name: '水层（溶质已被抽走，接近无色）' }
+    const layers = ccl4
+      ? { top: waterLayer, bottom: organicLayer }
+      : { top: organicLayer, bottom: waterLayer }
+    setState((prev) => ({ ...prev, layers, solutionColor: null }))
+    const position = ccl4 ? '下层' : '上层'
+    pushLog(
+      `充分振荡、静置分层：${solute.name} 转移到${position}的萃取剂里，${position}呈${hasIodine ? '紫红色' : '橙红色'}，水层接近无色。`,
+      'phenomenon'
+    )
+    pushLog(
+      ccl4
+        ? '⚠️ 易错点：四氯化碳密度比水大，有色层在下层。分液时下层液体从下口放出，上层液体从上口倒出，不能颠倒。'
+        : '⚠️ 易错点：苯密度比水小，有色层在上层。分液时下层液体从下口放出，上层液体从上口倒出，不能颠倒。',
+      'phenomenon'
+    )
+    pushLog('操作要点：先放气再振荡；振荡后静置分层；萃取剂应与原溶剂互不相溶、不与溶质反应（酒精不行）。', 'action')
+  }
+
   /** 输入框加入试剂：能匹配库里试剂则正常参与反应，否则作为自定义试剂 */
   function addFromInput() {
     const input = customInput.trim()
@@ -397,6 +450,9 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           <Button size="sm" variant="soft" onClick={doFilter}>
             过滤
           </Button>
+          <Button size="sm" variant="soft" onClick={doExtract}>
+            萃取分液
+          </Button>
           <Button size="sm" variant="soft" onClick={doStir}>
             搅拌
           </Button>
@@ -412,6 +468,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
             flameColor={state.flameColor}
             gasInfo={gasInfo}
             accessories={accessories}
+            layers={state.layers}
           />
         </div>
 
@@ -539,7 +596,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           <p className="mb-1.5 text-xs font-bold text-ink-muted">现象记录</p>
           {log.length === 0 ? (
             <p className="text-xs text-ink-muted/70">
-              还没有操作。试试：加入「二氧化锰」和「浓盐酸」，再点燃酒精灯……
+              还没有操作。试试：装上分液漏斗，加「碘水」和「四氯化碳」，再点「萃取分液」……
             </p>
           ) : (
             <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
@@ -582,8 +639,9 @@ function LabScene(props: {
   flameColor: string | null
   gasInfo: { name: string; formula: string; color: string; note: string } | null
   accessories: AccessoryId[]
+  layers: { top: { color: string; name: string } | null; bottom: { color: string; name: string } | null } | null
 }) {
-  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo, accessories } = props
+  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo, accessories, layers } = props
   return (
     <svg
       viewBox="0 0 460 280"
@@ -621,8 +679,16 @@ function LabScene(props: {
       {/* 器皿 */}
       <VesselShape vessel={vessel} />
 
-      {/* 液体 */}
-      {solutionColor && <LiquidFill vessel={vessel} color={solutionColor} />}
+      {/* 液体（萃取分液后显示两层） */}
+      {layers && (layers.top || layers.bottom) ? (
+        <LiquidFill
+          vessel={vessel}
+          color={layers.bottom?.color ?? CLEAR_LIQUID}
+          topColor={layers.top?.color ?? CLEAR_LIQUID}
+        />
+      ) : (
+        solutionColor && <LiquidFill vessel={vessel} color={solutionColor} />
+      )}
 
       {/* 沉淀 */}
       {precipitate && (
@@ -735,27 +801,54 @@ function VesselShape({ vessel }: { vessel: VesselId }) {
   )
 }
 
-function LiquidFill({ vessel, color }: { vessel: VesselId; color: string }) {
+/** 各器皿液体区域的上下边界与分层线（用于萃取分层的裁切） */
+const LIQUID_BOUNDS: Record<VesselId, [number, number, number]> = {
+  flask: [158, 190, 220],
+  conical: [196, 204, 216],
+  tube: [188, 198, 212],
+  beaker: [196, 204, 214],
+}
+
+function LiquidFill({ vessel, color, topColor }: { vessel: VesselId; color: string; topColor?: string }) {
   const isClear = color === CLEAR_LIQUID
   const opacity = isClear ? 0.4 : 0.8
-  if (vessel === 'flask') {
-    return (
-      <path
-        d="M170 186 A46 46 0 0 0 250 186 L250 190 A46 30 0 0 1 170 190 Z"
-        fill={color}
-        opacity={opacity}
-      />
-    )
+  const shape = (fill: string, o: number) => {
+    if (vessel === 'flask') {
+      return (
+        <path
+          d="M170 186 A46 46 0 0 0 250 186 L250 190 A46 30 0 0 1 170 190 Z"
+          fill={fill}
+          opacity={o}
+        />
+      )
+    }
+    if (vessel === 'conical') {
+      return <path d="M180 196 L164 214 L256 214 L240 196 Z" fill={fill} opacity={o} />
+    }
+    if (vessel === 'tube') {
+      return (
+        <g transform="rotate(-14 210 170)">
+          <rect x="199" y="188" width="24" height="24" rx="10" fill={fill} opacity={o} />
+        </g>
+      )
+    }
+    return <rect x="174" y="196" width="72" height="18" fill={fill} opacity={o} />
   }
-  if (vessel === 'conical') {
-    return <path d="M180 196 L164 214 L256 214 L240 196 Z" fill={color} opacity={opacity} />
-  }
-  if (vessel === 'tube') {
-    return (
-      <g transform="rotate(-14 210 170)">
-        <rect x="199" y="188" width="24" height="24" rx="10" fill={color} opacity={opacity} />
-      </g>
-    )
-  }
-  return <rect x="174" y="196" width="72" height="18" fill={color} opacity={opacity} />
+  if (!topColor) return shape(color, opacity)
+  // 分层：用裁切把液体区域上下分成两层（topColor 为上层）
+  const [y0, ym, y1] = LIQUID_BOUNDS[vessel]
+  return (
+    <g>
+      <defs>
+        <clipPath id="lab-liquid-top">
+          <rect x="110" y={y0} width="240" height={ym - y0} />
+        </clipPath>
+        <clipPath id="lab-liquid-bottom">
+          <rect x="110" y={ym} width="240" height={y1 - ym} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#lab-liquid-top)">{shape(topColor, 0.85)}</g>
+      <g clipPath="url(#lab-liquid-bottom)">{shape(color, opacity)}</g>
+    </g>
+  )
 }
