@@ -15,6 +15,7 @@ import {
   type ReagentCategory,
 } from '@/data/labReactions'
 import { findExperiment } from '@/data/experiments'
+import { judgeReactionLab } from '@/lib/ai'
 import { cn } from '@/lib/utils'
 
 type VesselId = 'flask' | 'conical' | 'tube' | 'beaker'
@@ -181,6 +182,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       }
     } else {
       pushLog(`加入 ${r.name}，未见明显现象。`, 'add')
+      judgeWithAI(next)
     }
   }
 
@@ -215,6 +217,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       })
     } else {
       pushLog(`按易错点加入：${missing.map((id) => REAGENT_MAP[id].name).join('、')}，未见明显现象（可能需要加热等条件）。`, 'add')
+      judgeWithAI(next)
     }
   }
 
@@ -367,6 +370,32 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     pushLog('操作要点：先放气再振荡；振荡后静置分层；萃取剂应与原溶剂互不相溶、不与溶质反应（酒精不行）。', 'action')
   }
 
+  /** 预设库没有的试剂组合 → 问后台模型判定（配置了 Key 才生效，失败静默回退） */
+  function judgeWithAI(combo: string[]) {
+    const known = combo.filter((id) => REAGENT_MAP[id])
+    if (known.length !== combo.length || known.length < 2) return
+    const names = known.map((id) => REAGENT_MAP[id].name)
+    void judgeReactionLab(names).then((result) => {
+      if (!result) return
+      const gasOk =
+        result.gas && result.gas in GASES ? (result.gas as keyof typeof GASES) : undefined
+      if (result.reaction) {
+        applyReaction({
+          name: `AI 判定 · ${result.name || '化学反应'}`,
+          phenomenon: result.phenomenon || '发生反应。',
+          equation: result.equation || undefined,
+          gas: gasOk,
+          solutionColor: /^#[0-9a-fA-F]{6}$/.test(result.solutionColor ?? '') ? result.solutionColor! : undefined,
+          precipitate: result.precipitate?.color && result.precipitate.name
+            ? { color: result.precipitate.color, name: result.precipitate.name }
+            : undefined,
+        })
+      } else if (result.phenomenon) {
+        pushLog(`AI 判定：确实不反应——${result.phenomenon}`, 'phenomenon')
+      }
+    })
+  }
+
   /** 输入框加入试剂：能匹配库里试剂则正常参与反应，否则作为自定义试剂 */
   function addFromInput() {
     const input = customInput.trim()
@@ -403,7 +432,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
         </CardTitle>
         <CardDescription>
           选器材 → 加试剂 → 点燃酒精灯 / 灼烧，自由组合，不需要对着某个实验做。
-          当试剂组合恰好对应高中课本实验时，会自动识别并标出对应实验和易错点。
+          当试剂组合恰好对应高中课本实验时，会自动识别并标出对应实验和易错点；
+          预设反应库没有的组合，会自动请后台模型判定（需在后台配置模型 Key）。
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

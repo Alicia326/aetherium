@@ -21,6 +21,70 @@ export function healthApiUrl(): string {
   return `${appBase()}/api/health`
 }
 
+export interface LabJudgement {
+  reaction: boolean
+  name?: string
+  phenomenon?: string
+  equation?: string | null
+  gas?: string | null
+  solutionColor?: string | null
+  precipitate?: { color: string; name: string } | null
+}
+
+const LAB_JUDGE_SYSTEM = `你是高中化学虚拟实验台的判定引擎。给出常温下（25℃，不加热、不光照、不通电）混合的试剂列表，判断它们在高中化学知识范围内是否真实发生化学反应。
+严格只输出一个 JSON 对象，不要任何解释文字、不要 markdown 代码块，格式：
+{"reaction": true, "name": "反应名（如：复分解反应、置换反应、中和反应）", "phenomenon": "不超过60字的现象描述", "equation": "配平的化学方程式（无反应则为 null）", "gas": "h2|o2|co2|cl2|nh3|so2|no2 之一（无气体则为 null）", "solutionColor": "#RRGGBB（反应后溶液颜色，无则 null）", "precipitate": {"color": "#RRGGBB", "name": "如：白色沉淀 CaCO₃"}（无沉淀则为 null）}
+不发生反应时输出：{"reaction": false, "phenomenon": "简短说明为什么不反应（如：二者不反应/需加热/均未溶解）"}
+判定依据：优先复分解（生成沉淀/气体/弱电解质）、置换（金属活动性顺序）、氧化还原等高中常见规律；不确定的组合按不反应处理。`
+
+/**
+ * 预设反应库查不到时，问后台模型判定两种/多种试剂是否反应。
+ * rdfz.ai 上走平台代管模型（需学生登录）；自部署站点走 config.json / 环境变量配置的 Key。
+ * 后台未配置模型或请求失败时返回 null（前端静默回退到"未见明显现象"）。
+ */
+export async function judgeReactionLab(reagentNames: string[]): Promise<LabJudgement | null> {
+  if (!reagentNames.length) return null
+  const user = '试剂：' + reagentNames.join('、')
+  try {
+    const usePlatform = Boolean(currentLessonStudent())
+    let content: string | null = null
+    if (usePlatform) {
+      const raw = await callAI(
+        [
+          { role: 'system', content: LAB_JUDGE_SYSTEM },
+          { role: 'user', content: user },
+        ],
+        'text',
+        0.2
+      )
+      content = raw
+    } else {
+      const res = await fetch(chatApiUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [
+            { role: 'system', content: LAB_JUDGE_SYSTEM },
+            { role: 'user', content: user },
+          ],
+          temperature: 0.2,
+        }),
+      })
+      if (!res.ok) return null
+      const data = JSON.parse(await res.text()) as {
+        choices?: Array<{ message?: { content?: unknown } }>
+      }
+      content = normalizeContent(data.choices?.[0]?.message?.content) || null
+    }
+    if (!content) return null
+    const parsed = extractJSON(content) as LabJudgement | null
+    if (!parsed || typeof parsed.reaction !== 'boolean') return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
 export function extractJSON(raw: string | null | undefined): unknown | null {
   if (!raw) return null
   let s = String(raw).trim()

@@ -317,6 +317,23 @@ export const REACTIONS: Reaction[] = [
     equation: 'Na₂CO₃ + 2HCl → 2NaCl + H₂O + CO₂↑',
     experimentId: 'bx12',
   },
+  {
+    id: 'r-na2co3-caoh2', name: '碳酸钠与澄清石灰水反应（苛化法制烧碱）',
+    reactants: ['na2co3', 'caoh2-sol'], condition: 'rt',
+    precipitate: { color: '#ece9e0', name: '白色沉淀 CaCO₃' },
+    yields: ['naoh-sol'],
+    phenomenon: '产生大量白色沉淀（CaCO₃）——工业上借此反应制烧碱；反应后溶液里的 NaOH 滴入酚酞会变红。',
+    equation: 'Ca(OH)₂ + Na₂CO₃ → CaCO₃↓ + 2NaOH',
+    experimentId: 'bx12',
+  },
+  {
+    id: 'r-nahco3-caoh2', name: '碳酸氢钠与澄清石灰水反应',
+    reactants: ['nahco3', 'caoh2-sol'], condition: 'rt',
+    precipitate: { color: '#ece9e0', name: '白色沉淀 CaCO₃' },
+    yields: ['naoh-sol'],
+    phenomenon: '产生白色沉淀（CaCO₃）——碳酸氢钠与碱反应也生成碳酸钙。',
+    equation: 'Ca(OH)₂ + NaHCO₃ → CaCO₃↓ + NaOH + H₂O',
+  },
   /* ── 铁及其化合物 ── */
   {
     id: 'r-fe-cuso4', name: '铁与硫酸铜反应（湿法炼铜）',
