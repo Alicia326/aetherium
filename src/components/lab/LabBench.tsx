@@ -74,6 +74,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
   const [state, setState] = useState<LabState>(EMPTY_STATE)
   const [log, setLog] = useState<LogEntry[]>([])
   const [detectedId, setDetectedId] = useState<string | null>(null)
+  /** 最近一次真实发生的反应（场景旁常驻展示反应式，无现象的反应也要露出） */
+  const [lastReaction, setLastReaction] = useState<{ name: string; equation?: string } | null>(null)
   const [category, setCategory] = useState<ReagentCategory | 'all'>('all')
   const [customInput, setCustomInput] = useState('')
 
@@ -109,6 +111,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       flameColor: opts.flameColor ?? prev.flameColor,
     }))
     pushLog(opts.name ? `【${opts.name}】${opts.phenomenon}` : opts.phenomenon, 'phenomenon', opts.equation)
+    if (opts.equation) setLastReaction({ name: opts.name ?? '反应', equation: opts.equation })
     if (opts.experimentId) setDetectedId(opts.experimentId)
   }
 
@@ -235,6 +238,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     setHeating(false)
     setState(EMPTY_STATE)
     setDetectedId(null)
+    setLastReaction(null)
     setLog([])
     setCustomInput('')
   }
@@ -320,6 +324,19 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
             gasInfo={gasInfo}
           />
         </div>
+
+        {/* 最新反应式：即使无明显现象，只要发生了反应就常驻显示 */}
+        {lastReaction?.equation && (
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 rounded-[12px] border border-primary/25 bg-white/80 px-3.5 py-2.5">
+            <Badge className="bg-primary text-white">
+              <FlaskConical className="size-3" /> 反应式
+            </Badge>
+            <span className="font-mono text-[13px] font-semibold text-ink">
+              {lastReaction.equation}
+            </span>
+            <span className="text-[11px] text-ink-muted">（{lastReaction.name}）</span>
+          </div>
+        )}
 
         {/* 识别到的实验 */}
         {experiment && (

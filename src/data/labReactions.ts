@@ -650,6 +650,43 @@ export const REACTIONS: Reaction[] = [
     equation: 'C₁₂H₂₂O₁₁ --浓硫酸--> 12C + 11H₂O',
     experimentId: 'bx18',
   },
+  /* ── 无明显现象的真实反应（中和等）——现象看不见，反应式必须给出 ── */
+  {
+    id: 'r-hcl-naoh-neutral', name: '盐酸与 NaOH 中和',
+    reactants: ['dil-hcl', 'naoh-sol'], condition: 'rt',
+    phenomenon: '酸碱发生中和反应，溶液保持无色，无明显现象（可先滴酚酞变红，再加盐酸观察红色褪去）。',
+    equation: 'HCl + NaOH → NaCl + H₂O',
+  },
+  {
+    id: 'r-h2so4-naoh-neutral', name: '硫酸与 NaOH 中和',
+    reactants: ['dil-h2so4', 'naoh-sol'], condition: 'rt',
+    phenomenon: '酸碱发生中和反应，溶液保持无色，无明显现象（可借助酚酞指示剂观察终点）。',
+    equation: 'H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O',
+  },
+  {
+    id: 'r-hno3-naoh-neutral', name: '硝酸与 NaOH 中和',
+    reactants: ['dil-hno3', 'naoh-sol'], condition: 'rt',
+    phenomenon: '酸碱发生中和反应，无明显现象（可借助酚酞指示剂观察终点）。',
+    equation: 'HNO₃ + NaOH → NaNO₃ + H₂O',
+  },
+  {
+    id: 'r-acetic-naoh-neutral', name: '乙酸与 NaOH 中和',
+    reactants: ['acetic', 'naoh-sol'], condition: 'rt',
+    phenomenon: '乙酸与碱发生中和反应，无明显现象——乙酸的酸性需借助指示剂或pH验证。',
+    equation: 'CH₃COOH + NaOH → CH₃COONa + H₂O',
+  },
+  {
+    id: 'r-hcl-ammonia-neutral', name: '盐酸与氨水中和',
+    reactants: ['dil-hcl', 'ammonia'], condition: 'rt',
+    phenomenon: '酸碱发生中和反应，无明显现象（稀溶液混合看不到白烟；白烟是浓盐酸与浓氨水挥发气体相遇）。',
+    equation: 'HCl + NH₃·H₂O → NH₄Cl + H₂O',
+  },
+  {
+    id: 'r-hcl-caoh2-neutral', name: '盐酸与石灰水中和',
+    reactants: ['dil-hcl', 'caoh2-sol'], condition: 'rt',
+    phenomenon: '酸碱发生中和反应，溶液保持无色透明，无明显现象（与 CO₂ 使石灰水变浑浊形成对比）。',
+    equation: '2HCl + Ca(OH)₂ → CaCl₂ + 2H₂O',
+  },
 ]
 
 /** 气体与后加试剂的二次反应（如 CO₂ 使石灰水变浑浊） */
@@ -695,6 +732,15 @@ export const GAS_REACTIONS: GasReaction[] = [
     id: 'g-so2-litmus', gas: 'so2', reagent: 'litmus',
     solutionColor: '#dceef5',
     phenomenon: '石蕊变红后逐渐褪色——SO₂ 的漂白性（可逆，久置恢复红色）。',
+  },
+  {
+    id: 'g-co2-naoh', gas: 'co2', reagent: 'naoh-sol',
+    phenomenon: 'CO₂ 被氢氧化钠溶液吸收，无明显现象——检验 CO₂ 用澄清石灰水（变浑浊），吸收 CO₂ 用 NaOH 溶液。',
+    equation: 'CO₂ + 2NaOH → Na₂CO₃ + H₂O',
+  },
+  {
+    id: 'g-h2-naoh', gas: 'h2', reagent: 'naoh-sol',
+    phenomenon: 'H₂ 难溶于水也不与碱反应，无明显现象。',
   },
 ]
 
