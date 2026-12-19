@@ -732,7 +732,14 @@ function LabScene(props: {
 
       {/* 沉淀 */}
       {precipitate && (
-        <ellipse cx="210" cy={vessel === 'tube' ? 208 : 210} rx="26" ry="7" fill={precipitate.color} opacity="0.9" />
+        <ellipse
+          cx="210"
+          cy={vessel === 'flask' ? 215 : vessel === 'tube' ? 208 : 211}
+          rx="26"
+          ry="7"
+          fill={precipitate.color}
+          opacity="0.9"
+        />
       )}
 
       {/* 仪器附件（横向错开避免互相遮挡） */}
@@ -770,7 +777,7 @@ function LabScene(props: {
               key={i}
               className="lab-bub"
               cx={196 + i * 10}
-              cy={vessel === 'tube' ? 200 : 198}
+              cy={vessel === 'flask' ? 204 : vessel === 'tube' ? 200 : 200}
               r={3 + (i % 2)}
               fill="none"
               stroke="#ffffff"
@@ -811,9 +818,12 @@ function VesselShape({ vessel }: { vessel: VesselId }) {
   if (vessel === 'flask') {
     return (
       <g>
-        <rect x="202" y="106" width="16" height="34" {...common} />
-        <circle cx="210" cy="172" r="46" {...common} />
-        <rect x="196" y="100" width="28" height="8" rx="3" {...common} />
+        {/* 瓶颈（下端插入球形瓶身） */}
+        <rect x="201" y="102" width="18" height="40" {...common} />
+        {/* 球形瓶身 */}
+        <circle cx="210" cy="182" r="42" {...common} />
+        {/* 瓶口沿（紧贴瓶颈顶部） */}
+        <rect x="197" y="96" width="26" height="6" rx="3" {...common} />
       </g>
     )
   }
@@ -843,7 +853,7 @@ function VesselShape({ vessel }: { vessel: VesselId }) {
 
 /** 各器皿液体区域的上下边界与分层线（用于萃取分层的裁切） */
 const LIQUID_BOUNDS: Record<VesselId, [number, number, number]> = {
-  flask: [158, 190, 220],
+  flask: [150, 192, 224],
   conical: [196, 204, 216],
   tube: [188, 198, 212],
   beaker: [196, 204, 214],
@@ -854,13 +864,8 @@ function LiquidFill({ vessel, color, topColor }: { vessel: VesselId; color: stri
   const opacity = isClear ? 0.4 : 0.8
   const shape = (fill: string, o: number) => {
     if (vessel === 'flask') {
-      return (
-        <path
-          d="M170 186 A46 46 0 0 0 250 186 L250 190 A46 30 0 0 1 170 190 Z"
-          fill={fill}
-          opacity={o}
-        />
-      )
+      // 圆形瓶身底部的圆缺：弦（液面）+ 下弧（瓶底），圆心 (210,182) r=42
+      return <path d="M169.2 192 A42 42 0 0 0 250.8 192 Z" fill={fill} opacity={o} />
     }
     if (vessel === 'conical') {
       return <path d="M180 196 L164 214 L256 214 L240 196 Z" fill={fill} opacity={o} />
