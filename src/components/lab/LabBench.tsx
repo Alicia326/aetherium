@@ -26,6 +26,16 @@ const VESSELS: Array<{ id: VesselId; label: string }> = [
   { id: 'beaker', label: '烧杯' },
 ]
 
+/** 可叠加的玻璃仪器附件（不占容器位，可与任意容器组合） */
+type AccessoryId = 'funnel' | 'thistle' | 'sepfunnel' | 'rod'
+
+const ACCESSORIES: Array<{ id: AccessoryId; label: string; tip: string }> = [
+  { id: 'funnel', label: '漏斗', tip: '过滤沉淀（配合玻璃棒引流）' },
+  { id: 'thistle', label: '长颈漏斗', tip: '简易气体发生器加液——末端须插入液面以下（液封）' },
+  { id: 'sepfunnel', label: '分液漏斗', tip: '控制滴加速度，也可分离互不相溶的液体' },
+  { id: 'rod', label: '玻璃棒', tip: '搅拌加速溶解 / 过滤引流' },
+]
+
 interface LogEntry {
   id: number
   text: string
@@ -78,6 +88,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
   const [lastReaction, setLastReaction] = useState<{ name: string; equation?: string } | null>(null)
   const [category, setCategory] = useState<ReagentCategory | 'all'>('all')
   const [customInput, setCustomInput] = useState('')
+  /** 已安装的仪器附件（可多选） */
+  const [accessories, setAccessories] = useState<AccessoryId[]>([])
 
   const filteredReagents = useMemo(
     () => (category === 'all' ? REAGENTS : REAGENTS.filter((r) => r.category === category)),
@@ -153,6 +165,10 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
         flameColor: rt.flameColor,
         experimentId: rt.experimentId,
       })
+      // 长颈漏斗液封易错点：产生气体但器皿里没有液体封住漏斗末端
+      if (rt.gas && accessories.includes('thistle') && !state.solutionColor) {
+        pushLog('⚠️ 易错点：长颈漏斗末端没有插入液面以下（未液封），生成的气体正从漏斗口逸出！', 'phenomenon')
+      }
     } else {
       pushLog(`加入 ${r.name}，未见明显现象。`, 'add')
     }
@@ -243,6 +259,51 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     setCustomInput('')
   }
 
+  function toggleAccessory(id: AccessoryId) {
+    setAccessories((prev) => {
+      const next = prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]
+      const info = ACCESSORIES.find((a) => a.id === id)
+      pushLog(prev.includes(id) ? `取下${info?.label}。` : `装上${info?.label}（${info?.tip}）。`, 'action')
+      return next
+    })
+  }
+
+  /** 过滤：需漏斗 + 有液体；有沉淀则滤走沉淀，玻璃棒引流是易错点 */
+  function doFilter() {
+    if (!accessories.includes('funnel')) {
+      pushLog('先装上漏斗才能过滤（试剂架上方「仪器」里勾选）。', 'action')
+      return
+    }
+    if (!state.solutionColor) {
+      pushLog('器皿里没有液体，没什么可过滤的。', 'action')
+      return
+    }
+    if (state.precipitate) {
+      setState((prev) => ({ ...prev, precipitate: null }))
+      pushLog(
+        accessories.includes('rod')
+          ? '过滤完成：沉淀留在滤纸上，滤液澄清透明流入下方器皿（操作要点：一贴二低三靠）。'
+          : '过滤完成，但没用玻璃棒引流——易错点！液体易溅出、易冲破滤纸。',
+        'phenomenon'
+      )
+    } else {
+      pushLog('过滤了半天，滤纸上什么都没留下——液体里本来就没有沉淀。', 'phenomenon')
+    }
+  }
+
+  /** 搅拌：需玻璃棒 + 有液体 */
+  function doStir() {
+    if (!accessories.includes('rod')) {
+      pushLog('先装上玻璃棒才能搅拌（「仪器」里勾选）。', 'action')
+      return
+    }
+    if (!state.solutionColor) {
+      pushLog('器皿里没有液体，玻璃棒干搅。', 'action')
+      return
+    }
+    pushLog('玻璃棒搅拌，固体溶解加快、溶液混合均匀。', 'phenomenon')
+  }
+
   /** 输入框加入试剂：能匹配库里试剂则正常参与反应，否则作为自定义试剂 */
   function addFromInput() {
     const input = customInput.trim()
@@ -313,6 +374,34 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           </Button>
         </div>
 
+        {/* 仪器附件（可多选叠加） + 过滤/搅拌操作 */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-ink-muted">仪器：</span>
+          {ACCESSORIES.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => toggleAccessory(a.id)}
+              title={a.tip}
+              className={cn(
+                'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                accessories.includes(a.id)
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-line bg-white text-ink-muted hover:border-primary/40 hover:text-primary'
+              )}
+            >
+              {a.label}
+            </button>
+          ))}
+          <span className="grow" />
+          <Button size="sm" variant="soft" onClick={doFilter}>
+            过滤
+          </Button>
+          <Button size="sm" variant="soft" onClick={doStir}>
+            搅拌
+          </Button>
+        </div>
+
         {/* 实验场景 */}
         <div className="overflow-hidden rounded-[14px] border border-line/70 bg-gradient-to-b from-[#f7faf9] to-[#eef4f1]">
           <LabScene
@@ -322,6 +411,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
             precipitate={state.precipitate}
             flameColor={state.flameColor}
             gasInfo={gasInfo}
+            accessories={accessories}
           />
         </div>
 
@@ -491,8 +581,9 @@ function LabScene(props: {
   precipitate: { color: string; name: string } | null
   flameColor: string | null
   gasInfo: { name: string; formula: string; color: string; note: string } | null
+  accessories: AccessoryId[]
 }) {
-  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo } = props
+  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo, accessories } = props
   return (
     <svg
       viewBox="0 0 460 280"
@@ -536,6 +627,33 @@ function LabScene(props: {
       {/* 沉淀 */}
       {precipitate && (
         <ellipse cx="210" cy={vessel === 'tube' ? 208 : 210} rx="26" ry="7" fill={precipitate.color} opacity="0.9" />
+      )}
+
+      {/* 仪器附件（横向错开避免互相遮挡） */}
+      {accessories.includes('sepfunnel') && (
+        <g>
+          <path d="M188 28 C204 36 206 48 200 56 C195 63 181 63 176 56 C170 48 172 36 188 28 Z" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <rect x="184" y="62" width="8" height="22" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
+          <rect x="177" y="84" width="22" height="5" rx="2" fill="#6f838b" />
+          <rect x="184" y="89" width="8" height="17" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
+        </g>
+      )}
+      {accessories.includes('funnel') && (
+        <g>
+          <ellipse cx="210" cy="60" rx="28" ry="8" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <path d="M182 60 L210 92 L238 60" fill="none" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <rect x="206" y="90" width="8" height="16" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
+        </g>
+      )}
+      {accessories.includes('thistle') && (
+        <g>
+          <ellipse cx="232" cy="46" rx="18" ry="6" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <path d="M214 46 L232 60 L250 46" fill="none" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <rect x="228" y="58" width="8" height="124" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
+        </g>
+      )}
+      {accessories.includes('rod') && (
+        <line x1="256" y1="84" x2="224" y2="192" stroke={GLASS_STROKE} strokeWidth="5" strokeLinecap="round" opacity="0.9" />
       )}
 
       {/* 气泡（有液体且有气体时） */}
