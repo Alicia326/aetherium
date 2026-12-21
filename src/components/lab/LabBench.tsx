@@ -518,7 +518,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           clearGas: true,
         })
       } else if (contents.length > 0) {
-        judgeWithAI([gasEntry.name, ...contents], '常温下通入气体')
+        judgeVessel(contents, '常温下通入气体', undefined, [gasEntry.name])
       } else {
         pushLog(`气体通入空器皿，未见明显现象。`, 'phenomenon')
       }
