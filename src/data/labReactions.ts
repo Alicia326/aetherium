@@ -531,6 +531,12 @@ export const REACTIONS: Reaction[] = [
   },
   /* ── 其他常见自由尝试反应 ── */
   {
+    id: 'r-caco3-dil-h2so4', name: '石灰石与稀硫酸反应',
+    reactants: ['caco3', 'dil-h2so4'], condition: 'rt', gas: 'co2',
+    phenomenon: '开始时冒出少量气泡（CO₂），但很快减慢直至停止——生成的 CaSO₄ 微溶于水，覆盖在石灰石表面阻止反应继续进行。所以实验室制 CO₂ 用稀盐酸而不用稀硫酸。',
+    equation: 'CaCO₃ + H₂SO₄(稀) → CaSO₄ + H₂O + CO₂↑',
+  },
+  {
     id: 'r-caco3-hcl', name: '石灰石与稀盐酸反应',
     reactants: ['caco3', 'dil-hcl'], condition: 'rt', gas: 'co2',
     phenomenon: '石灰石表面持续冒出无色无味气泡（CO₂），固体逐渐溶解。',

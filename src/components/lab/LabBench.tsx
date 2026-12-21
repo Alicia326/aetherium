@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Eraser, Flame, FlaskConical, Lightbulb, Plus, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,10 +12,12 @@ import {
   findReagentByInput,
   findReaction,
   type GasId,
+  type GasReaction,
+  type Reaction,
   type ReagentCategory,
 } from '@/data/labReactions'
 import { findExperiment } from '@/data/experiments'
-import { judgeReactionLab } from '@/lib/ai'
+import { judgeReactionLab, matchReagentByAI } from '@/lib/ai'
 import { cn } from '@/lib/utils'
 
 type VesselId = 'flask' | 'conical' | 'tube' | 'beaker'
@@ -117,8 +119,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
   const [accessories, setAccessories] = useState<AccessoryId[]>([])
   /** 过滤回收的沉淀产物架 */
   const [collected, setCollected] = useState<CollectedItem[]>([])
-  /** 回收的自定义沉淀（试剂库没有的），内容物 id → 名称，供 AI 判定时报告 */
-  const [collectedCustom, setCollectedCustom] = useState<Record<string, string>>({})
+  /** 后台模型是否已判定不可用（未配 Key / 请求失败）——为 true 时跳过「AI 正在判断」提示，直接走预设库 */
+  const aiDeadRef = useRef(false)
 
   const filteredReagents = useMemo(
     () => (category === 'all' ? REAGENTS : REAGENTS.filter((r) => r.category === category)),
@@ -193,46 +195,22 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       ...prev,
       solutionColor: prev.solutionColor ?? (r.solid ? null : (r.solutionColor ?? CLEAR_LIQUID)),
     }))
-    // 1) 器皿里已有气体时，优先判定「气体 + 新加试剂」的二次反应
-    if (state.gas) {
-      const gr = findGasReaction(state.gas, id)
-      if (gr) {
-        applyReaction({
-          name: '气体反应',
-          phenomenon: gr.phenomenon,
-          equation: gr.equation,
-          solutionColor: gr.solutionColor,
-          precipitate: gr.precipitate,
-          experimentId: gr.experimentId,
-          clearGas: true,
-        })
-        return
-      }
+    // 预设库仅作兜底与实验识别：器皿已有气体时「气体+新加试剂」优先，其次常温反应
+    const presetHit: Reaction | GasReaction | undefined = state.gas
+      ? (findGasReaction(state.gas, id) ??
+        findReaction(next, 'rt', { addedId: id, generated: state.generated }))
+      : findReaction(next, 'rt', { addedId: id, generated: state.generated })
+    // 长颈漏斗液封易错点：会产生气体但漏斗末端未液封
+    if (
+      presetHit &&
+      'reactants' in presetHit &&
+      presetHit.gas &&
+      accessories.includes('thistle') &&
+      !state.solutionColor
+    ) {
+      pushLog('⚠️ 易错点：长颈漏斗末端没有插入液面以下（未液封），生成的气体正从漏斗口逸出！', 'phenomenon')
     }
-    // 2) 常温反应（生成物 species 一并参与匹配）
-    const rt = findReaction(next, 'rt', { addedId: id, generated: state.generated })
-    if (rt) {
-      applyReaction({
-        name: rt.name,
-        phenomenon: rt.phenomenon,
-        equation: rt.equation,
-        gas: rt.gas,
-        solutionColor: rt.solutionColor,
-        precipitate: rt.precipitate,
-        flameColor: rt.flameColor,
-        experimentId: rt.experimentId,
-        yields: rt.yields,
-      })
-      // 2b) 刚生成的气体与器皿里已有试剂的二次反应（如石灰水已在器皿中，CO₂ 一出现就变浑浊）
-      if (rt.gas) applyGasWithContents(rt.gas, next)
-      // 长颈漏斗液封易错点：产生气体但器皿里没有液体封住漏斗末端
-      if (rt.gas && accessories.includes('thistle') && !state.solutionColor) {
-        pushLog('⚠️ 易错点：长颈漏斗末端没有插入液面以下（未液封），生成的气体正从漏斗口逸出！', 'phenomenon')
-      }
-    } else {
-      pushLog(`加入 ${r.name}，未见明显现象。`, 'add')
-      judgeWithAI(next)
-    }
+    judgeVessel(next, undefined, presetHit)
   }
 
   /** 一键加入标红的所需试剂（避免连续多次 addReagent 的过期状态问题） */
@@ -251,23 +229,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       solutionColor:
         prev.solutionColor ?? (firstLiquid ? (firstLiquid.solutionColor ?? CLEAR_LIQUID) : null),
     }))
-    const rt = findReaction(next, 'rt', { generated: state.generated })
-    if (rt) {
-      applyReaction({
-        name: rt.name,
-        phenomenon: rt.phenomenon,
-        equation: rt.equation,
-        gas: rt.gas,
-        solutionColor: rt.solutionColor,
-        precipitate: rt.precipitate,
-        flameColor: rt.flameColor,
-        experimentId: rt.experimentId,
-        yields: rt.yields,
-      })
-    } else {
-      pushLog(`按易错点加入：${missing.map((id) => REAGENT_MAP[id].name).join('、')}，未见明显现象（可能需要加热等条件）。`, 'add')
-      judgeWithAI(next)
-    }
+    const presetHit = findReaction(next, 'rt', { generated: state.generated })
+    judgeVessel(next, undefined, presetHit)
   }
 
   function toggleHeating() {
@@ -278,44 +241,30 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       return
     }
     pushLog('点燃酒精灯，开始加热……', 'action')
-    const r = findReaction(contents, 'heat', { generated: state.generated })
-    if (r) {
-      applyReaction({
-        name: r.name,
-        phenomenon: r.phenomenon,
-        equation: r.equation,
-        gas: r.gas,
-        solutionColor: r.solutionColor,
-        precipitate: r.precipitate,
-        flameColor: r.flameColor,
-        experimentId: r.experimentId,
-        yields: r.yields,
-      })
-      if (r.gas) applyGasWithContents(r.gas, contents)
-    } else if (contents.length > 0) {
-      pushLog('加热片刻，未见明显现象。', 'phenomenon')
-      judgeWithAI(contents, '加热')
-    }
+    if (contents.length === 0) return
+    const presetHit = findReaction(contents, 'heat', { generated: state.generated })
+    judgeVessel(contents, '加热', presetHit)
   }
 
   function ignite() {
     pushLog('在火焰上灼烧……', 'action')
-    const r = findReaction(contents, 'ignite', { generated: state.generated })
-    if (r) {
+    if (contents.length === 0) return
+    // 灼烧以预设优先（焰色反应是物理变化，AI 容易误判为「不反应」）
+    const presetHit = findReaction(contents, 'ignite', { generated: state.generated })
+    if (presetHit) {
       applyReaction({
-        name: r.name,
-        phenomenon: r.phenomenon,
-        equation: r.equation,
-        gas: r.gas,
-        solutionColor: r.solutionColor,
-        precipitate: r.precipitate,
-        flameColor: r.flameColor,
-        experimentId: r.experimentId,
-        yields: r.yields,
+        name: presetHit.name,
+        phenomenon: presetHit.phenomenon,
+        equation: presetHit.equation,
+        gas: presetHit.gas,
+        solutionColor: presetHit.solutionColor,
+        precipitate: presetHit.precipitate,
+        flameColor: presetHit.flameColor,
+        experimentId: presetHit.experimentId,
+        yields: presetHit.yields,
       })
-    } else if (contents.length > 0) {
-      pushLog('灼烧片刻，未见明显现象。', 'phenomenon')
-      judgeWithAI(contents, '灼烧')
+    } else {
+      judgeVessel(contents, '灼烧')
     }
   }
 
@@ -382,10 +331,9 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     if (contents.includes(id)) return
     const next = [...contents, id]
     setContents(next)
-    setCollectedCustom((prev) => ({ ...prev, [id]: item.name }))
     setState((prev) => ({ ...prev, solutionColor: prev.solutionColor ?? CLEAR_LIQUID }))
     pushLog(`把回收的「${item.name}」加入实验台。`, 'add')
-    judgeWithAI(next.map((x) => (x === id ? item.name : x)), '常温')
+    judgeVessel(next, undefined, undefined, [item.name])
   }
 
   /** 搅拌：需玻璃棒 + 有液体 */
@@ -451,32 +399,84 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     pushLog('操作要点：先放气再振荡；振荡后静置分层；萃取剂应与原溶剂互不相溶、不与溶质反应（酒精不行）。', 'action')
   }
 
-  /** 预设库没有的试剂组合 → 问后台模型判定（rdfz.ai 走平台模型；chem-qisi 需配 Key，失败静默回退）
-   *  combo 元素可以是试剂 id，也可以是直接给的名称（如输入框的自定义试剂、气体名、回收产物名） */
-  function judgeWithAI(combo: string[], condition?: string) {
-    const names = combo
-      .map((el) => REAGENT_MAP[el]?.name ?? collectedCustom[el] ?? (/^(custom-|collected-)/.test(el) ? undefined : el))
-      .filter((n): n is string => Boolean(n))
-    if (names.length < 2) return
+  /**
+   * AI 主判定：把器皿里的所有试剂（含反应生成物、已有气体、回收产物）发给后台模型，
+   * 判断是否反应、生成什么、什么颜色、高考标准方程式。
+   * 预设反应库降级为：AI 不可用时的兜底 + 「识别到高中实验」的映射来源。
+   */
+  function judgeVessel(
+    combo: string[],
+    condition?: string,
+    presetHit?: Reaction | GasReaction,
+    extraNames: string[] = []
+  ) {
+    const names = combo.map((id) => REAGENT_MAP[id]?.name).filter((n): n is string => Boolean(n))
+    for (const g of state.generated) {
+      const n = REAGENT_MAP[g]?.name
+      if (n && !names.some((x) => x.startsWith(n))) names.push(`${n}（反应生成，已在器皿中）`)
+    }
+    if (state.gas) names.push(`${GASES[state.gas].name}（器皿中已有气体）`)
+    names.push(...extraNames)
+    const hadGas = state.gas
+    if (names.length < 2) {
+      fallbackToPreset(presetHit, false)
+      return
+    }
+    if (!aiDeadRef.current) pushLog('🤖 AI 正在判断是否反应……', 'action')
     void judgeReactionLab(names, condition).then((result) => {
-      if (!result) return
+      if (!result) {
+        // 后台模型不可用 → 回退预设反应库
+        const wasDead = aiDeadRef.current
+        aiDeadRef.current = true
+        fallbackToPreset(presetHit, !wasDead)
+        return
+      }
+      aiDeadRef.current = false
+      if (!result.reaction) {
+        pushLog(`AI 判定：不反应——${result.phenomenon}`, 'phenomenon')
+        return
+      }
       const gasOk =
         result.gas && result.gas in GASES ? (result.gas as keyof typeof GASES) : undefined
-      if (result.reaction) {
-        applyReaction({
-          name: `AI 判定 · ${result.name || '化学反应'}`,
-          phenomenon: result.phenomenon || '发生反应。',
-          equation: result.equation || undefined,
-          gas: gasOk,
-          solutionColor: /^#[0-9a-fA-F]{6}$/.test(result.solutionColor ?? '') ? result.solutionColor! : undefined,
-          precipitate: result.precipitate?.color && result.precipitate.name
-            ? { color: result.precipitate.color, name: result.precipitate.name }
-            : undefined,
-        })
-      } else if (result.phenomenon) {
-        pushLog(`AI 判定：确实不反应——${result.phenomenon}`, 'phenomenon')
-      }
+      applyReaction({
+        name: `AI 判定 · ${result.name || '化学反应'}`,
+        phenomenon: result.phenomenon || '发生反应。',
+        equation: result.equation || undefined,
+        gas: gasOk,
+        clearGas: hadGas ? true : undefined,
+        solutionColor: /^#[0-9a-fA-F]{6}$/.test(result.solutionColor ?? '') ? result.solutionColor! : undefined,
+        precipitate: result.precipitate?.color && result.precipitate.name
+          ? { color: result.precipitate.color, name: result.precipitate.name }
+          : undefined,
+        experimentId: presetHit?.experimentId,
+      })
     })
+  }
+
+  /** AI 不可用（未配 Key / 请求失败）时回退预设反应库 */
+  function fallbackToPreset(presetHit?: Reaction | GasReaction, aiFailed = false, combo: string[] = []) {
+    if (presetHit) {
+      applyReaction({
+        name: 'reactants' in presetHit ? presetHit.name : '气体反应',
+        phenomenon: presetHit.phenomenon,
+        equation: presetHit.equation,
+        gas: 'reactants' in presetHit ? presetHit.gas : undefined,
+        clearGas: !('reactants' in presetHit && presetHit.gas),
+        solutionColor: presetHit.solutionColor,
+        precipitate: presetHit.precipitate,
+        experimentId: presetHit.experimentId,
+        yields: 'reactants' in presetHit ? presetHit.yields : undefined,
+      })
+      // 兜底也补上「生成的气体与器皿里已有试剂」的二次反应（如石灰水已在器皿中）
+      if ('reactants' in presetHit && presetHit.gas) applyGasWithContents(presetHit.gas, combo)
+      return
+    }
+    pushLog(
+      aiFailed
+        ? '后台模型不可用（未配置 Key 或请求失败），预设反应库也没有这一组合——暂判「未见明显现象」。'
+        : '未见明显现象。',
+      'add'
+    )
   }
 
   /** 下标字符归一化，方便用 CO2 / CO₂ 两种写法匹配气体 */
@@ -525,15 +525,22 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       setCustomInput('')
       return
     }
-    const id = `custom-${++logSeq}`
-    setContents((prev) => [...prev, id])
-    setState((prev) => ({ ...prev, solutionColor: prev.solutionColor ?? CLEAR_LIQUID }))
-    pushLog(
-      `加入「${input}」（自定义试剂，不在预设反应库中），未见明显现象。`,
-      'add'
-    )
-    judgeWithAI([input, ...contents.map((x) => REAGENT_MAP[x]?.name ?? collectedCustom[x]).filter((n): n is string => Boolean(n))], '常温')
-    setCustomInput('')
+    // 别名表没有 → 问 AI 识别（如「小苏打」→ 碳酸氢钠）
+    pushLog(`正在识别「${input}」……`, 'action')
+    void matchReagentByAI(input).then((name) => {
+      const rid = name ? REAGENTS.find((x) => x.name === name)?.id : undefined
+      if (rid) {
+        pushLog(`「${input}」识别为：${REAGENT_MAP[rid].name}（${REAGENT_MAP[rid].formula}）`, 'action')
+        addReagent(rid)
+      } else {
+        pushLog(`「${input}」未能识别为试剂库中的试剂，作为自定义试剂加入。`, 'add')
+        const id = `custom-${++logSeq}`
+        setContents((prev) => [...prev, id])
+        setState((prev) => ({ ...prev, solutionColor: prev.solutionColor ?? CLEAR_LIQUID }))
+        judgeVessel([...contents, id], undefined, undefined, [input])
+      }
+      setCustomInput('')
+    })
   }
 
   const experiment = detectedId ? findExperiment(detectedId) : undefined
@@ -546,9 +553,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           <FlaskConical className="h-[18px] w-[18px] text-[#d9a441]" /> 虚拟实验台 · 自由尝试
         </CardTitle>
         <CardDescription>
-          选器材 → 加试剂 → 点燃酒精灯 / 灼烧，自由组合，不需要对着某个实验做。
-          试剂组合对应高中课本实验时自动识别；预设库没有的组合由后台模型按高中规律判定反应、现象与高考标准方程式；
-          过滤得到的沉淀会回收到「回收产物」，可以再次加入继续反应（分步实验）。
+          选器材 → 加试剂 → 点燃酒精灯 / 灼烧，自由组合。每次加试剂都由后台模型按高中化学规律判定是否反应、
+          生成什么、什么颜色，并给出高考标准方程式；过滤得到的沉淀会回收到「回收产物」，可以再次加入继续反应（分步实验）。
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

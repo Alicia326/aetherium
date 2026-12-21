@@ -1,5 +1,6 @@
 import { appBase } from './base'
 import { currentLessonStudent, onLessonStudentChange, refreshLessonStudent, requestLessonLogin } from './identity'
+import { REAGENTS } from '../data/labReactions'
 
 export { appBase } from './base'
 export type TextPart = { type: 'text'; text: string }
@@ -90,6 +91,18 @@ export async function judgeReactionLab(reagentNames: string[], condition?: strin
   const parsed = (await askModelJSON(LAB_JUDGE_SYSTEM, user, 0.2)) as LabJudgement | null
   if (!parsed || typeof parsed.reaction !== 'boolean') return null
   return parsed
+}
+
+/** 自定义输入的试剂识别：把用户输入（俗名/别名/简称/化学式/商品名，如「小苏打」）匹配到试剂库试剂，返回试剂名。失败返回 null。 */
+export async function matchReagentByAI(input: string): Promise<string | null> {
+  const list = REAGENTS.map((r) => `${r.name}（${r.formula}）`).join('、')
+  const parsed = (await askModelJSON(
+    '你是化学试剂识别助手。用户会给出一个试剂名称（可能是俗名、别名、简称、化学式、商品名或错别字），请从候选试剂列表中找出它最可能指代的一种试剂。严格只输出一个 JSON 对象，不要解释：{"match":"候选列表中的试剂名"} 或 {"match":null}。没有合适的就输出 {"match":null}，不要猜。',
+    `候选试剂列表：${list}\n用户输入：${input}`,
+    0.1
+  )) as { match?: string | null } | null
+  if (!parsed || typeof parsed.match !== 'string' || !parsed.match) return null
+  return parsed.match
 }
 
 /* ───────── 较难板块：AI 按北京高考要求出题 ───────── */
