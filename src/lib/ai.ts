@@ -38,36 +38,32 @@ const LAB_JUDGE_SYSTEM = `你是高中化学虚拟实验台的判定引擎。给
 判定依据：优先复分解（生成沉淀/气体/弱电解质）、置换（金属活动性顺序）、氧化还原等高中常见规律；颜色必须准确（Cu²⁺ 蓝色/蓝绿色、Fe²⁺ 浅绿色、Fe³⁺ 棕黄色、I₂ 水溶液棕黄色、Br₂ 水溶液橙色等）；不确定的组合按不反应处理。`
 
 /**
- * 预设反应库查不到时，问后台模型判定两种/多种试剂是否反应。
+ * 走后台模型拿一个 JSON 回答（双通道）：
  * rdfz.ai 上走平台代管模型（需学生登录）；自部署站点走 config.json / 环境变量配置的 Key。
- * 后台未配置模型或请求失败时返回 null（前端静默回退到"未见明显现象"）。
+ * 后台未配置模型或请求失败时返回 null（调用方自行静默回退）。
  */
-export async function judgeReactionLab(reagentNames: string[], condition?: string): Promise<LabJudgement | null> {
-  if (!reagentNames.length) return null
-  const user = '试剂：' + reagentNames.join('、') + (condition ? '；条件：' + condition : '')
+async function askModelJSON(system: string, user: string, temperature: number): Promise<unknown | null> {
   try {
-    const usePlatform = Boolean(currentLessonStudent())
     let content: string | null = null
-    if (usePlatform) {
-      const raw = await callAI(
+    if (currentLessonStudent()) {
+      content = await callAI(
         [
-          { role: 'system', content: LAB_JUDGE_SYSTEM },
+          { role: 'system', content: system },
           { role: 'user', content: user },
         ],
         'text',
-        0.2
+        temperature
       )
-      content = raw
     } else {
       const res = await fetch(chatApiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: [
-            { role: 'system', content: LAB_JUDGE_SYSTEM },
+            { role: 'system', content: system },
             { role: 'user', content: user },
           ],
-          temperature: 0.2,
+          temperature,
         }),
       })
       if (!res.ok) return null
@@ -77,11 +73,81 @@ export async function judgeReactionLab(reagentNames: string[], condition?: strin
       content = normalizeContent(data.choices?.[0]?.message?.content) || null
     }
     if (!content) return null
-    const parsed = extractJSON(content) as LabJudgement | null
-    if (!parsed || typeof parsed.reaction !== 'boolean') return null
-    return parsed
+    return extractJSON(content)
   } catch {
     return null
+  }
+}
+
+/**
+ * 预设反应库查不到时，问后台模型判定两种/多种试剂是否反应。
+ * rdfz.ai 上走平台代管模型（需学生登录）；自部署站点走 config.json / 环境变量配置的 Key。
+ * 后台未配置模型或请求失败时返回 null（前端静默回退到"未见明显现象"）。
+ */
+export async function judgeReactionLab(reagentNames: string[], condition?: string): Promise<LabJudgement | null> {
+  if (!reagentNames.length) return null
+  const user = '试剂：' + reagentNames.join('、') + (condition ? '；条件：' + condition : '')
+  const parsed = (await askModelJSON(LAB_JUDGE_SYSTEM, user, 0.2)) as LabJudgement | null
+  if (!parsed || typeof parsed.reaction !== 'boolean') return null
+  return parsed
+}
+
+/* ───────── 较难板块：AI 按北京高考要求出题 ───────── */
+
+export interface HardExamBlank {
+  /** 小问序号，如 "(1)"、"①" */
+  label: string
+  /** 标准答案（含必要的化学用语与方程式） */
+  answer: string
+}
+
+export interface HardExamQuestion {
+  type: 'choice' | 'blank'
+  /** 题型名，如「无机框图推断」「工业流程」「物质推测」「实验综合」 */
+  typeName: string
+  stem: string
+  /** choice 题选项 */
+  options?: string[]
+  /** choice 题正确选项下标 0~3 */
+  answerIndex?: number
+  /** blank 题小问 */
+  blanks?: HardExamBlank[]
+  /** 解析 / 参考答案与思路 */
+  explanation: string
+  knowledge_points: string[]
+}
+
+const HARD_EXAM_SYSTEM = `你是北京高考化学命题专家，按北京高考最新要求（课程标准学业质量水平、真实情境、证据推理与模型认知、科学探究与创新意识等核心素养）命制一道有思维深度的化学题。
+题型从以下几类中轮换命制：无机框图推断（用 A、B、C…与「A —X→ B」文字箭头给出转化关系）、物质推测题（结合性质与实验现象推断未知物）、结合工业实际生产的题（硫酸工业、合成氨、氯碱工业、侯氏制碱、冶金、海水提溴镁等真实流程）、实验综合填空题。
+要求：① 题干自洽、条件充分、答案标准明确；② 有一定思维深度（多步转化、条件限定推断、定性+定量结合均可）；③ 纯文本呈现，不使用图片；④ 小问用 (1)(2)(3) 或 ①②③。
+严格只输出一个 JSON 对象，不要任何解释文字、不要 markdown 代码块，两种格式：
+选择题：{"type":"choice","typeName":"题型名","stem":"题干","options":["选项A内容","选项B内容","选项C内容","选项D内容"],"answerIndex":0,"explanation":"逐项解析与解题思路","knowledge_points":["知识点1","知识点2"]}
+填空/推断题：{"type":"blank","typeName":"题型名","stem":"题干（含分小问）","blanks":[{"label":"(1)","answer":"该空标准答案，含化学用语与方程式"}],"explanation":"完整参考答案与解题思路","knowledge_points":["知识点1","知识点2"]}
+填空题 blanks 数量 2～4 个；answerIndex 为正确选项下标 0~3；不虚构具体年份的试卷来源。`
+
+/** AI 按北京高考要求生成一道较难题（choice=选择题可自动判分，blank=填空/推断题点按显示答案）。失败返回 null。 */
+export async function generateHardExamQuestion(topic?: string): Promise<HardExamQuestion | null> {
+  const t = topic?.trim()
+  const user = t
+    ? `请围绕学习主题「${t}」命制一道题，难度对标北京高考中档偏难题。`
+    : '请命制一道题，难度对标北京高考中档偏难题。'
+  const parsed = (await askModelJSON(HARD_EXAM_SYSTEM, user, 0.7)) as HardExamQuestion | null
+  if (!parsed || !parsed.stem || (parsed.type !== 'choice' && parsed.type !== 'blank')) return null
+  if (parsed.type === 'choice') {
+    if (!Array.isArray(parsed.options) || parsed.options.length < 2) return null
+    if (typeof parsed.answerIndex !== 'number' || parsed.answerIndex < 0 || parsed.answerIndex >= parsed.options.length) {
+      return null
+    }
+  } else {
+    if (!Array.isArray(parsed.blanks) || parsed.blanks.length === 0) return null
+    parsed.blanks = parsed.blanks.filter((b) => b && b.label && b.answer)
+    if (parsed.blanks.length === 0) return null
+  }
+  return {
+    ...parsed,
+    typeName: parsed.typeName || (parsed.type === 'choice' ? '高考选择题' : '填空推断题'),
+    explanation: parsed.explanation || '暂无解析。',
+    knowledge_points: Array.isArray(parsed.knowledge_points) ? parsed.knowledge_points : [],
   }
 }
 
