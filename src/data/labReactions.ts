@@ -377,6 +377,15 @@ export const REACTIONS: Reaction[] = [
     experimentId: 'bx2',
   },
   {
+    id: 'r-fecl3-cu', name: '铜与氯化铁溶液反应',
+    reactants: ['fecl3', 'cu'], condition: 'rt',
+    solutionColor: '#3fa4a9',
+    yields: ['cucl2'],
+    phenomenon: '铜片逐渐溶解，溶液由棕黄色（Fe³⁺）变为蓝绿色（生成 Cu²⁺ 与 Fe²⁺）——这是印刷电路板腐蚀的反应。',
+    equation: 'Cu + 2FeCl₃ → CuCl₂ + 2FeCl₂',
+    experimentId: 'bx2',
+  },
+  {
     id: 'r-feoh2', name: '氢氧化亚铁的制备',
     reactants: ['feso4', 'naoh-sol'], condition: 'rt',
     precipitate: { color: '#e8e6df', name: '白色沉淀 Fe(OH)₂' },
