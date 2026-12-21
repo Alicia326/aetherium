@@ -10,6 +10,7 @@ import { Spinner } from '@/components/Spinner'
 import { Markdown } from '@/components/Markdown'
 import { DiagnoseResult } from '@/components/diagnose/DiagnoseResult'
 import { callAI } from '@/lib/ai'
+import { compressImageFile } from '@/lib/image'
 import { requireBackend } from '@/lib/guards'
 import { DIAGNOSE_SYSTEM } from '@/lib/prompts'
 import { diagnosisSchema, parseAIJSON } from '@/lib/schemas'
@@ -39,17 +40,16 @@ export function DiagnoseTab() {
       toast.error('请选择图片文件')
       return
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('图片请小于 10MB')
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error('图片请小于 20MB')
       return
     }
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result as string)
-      reader.onerror = () => reject(reader.error)
-      reader.readAsDataURL(file)
-    })
-    setImage({ dataUrl, name: file.name })
+    try {
+      const dataUrl = await compressImageFile(file)
+      setImage({ dataUrl, name: file.name })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '图片处理失败，请重试')
+    }
   }
 
   async function diagnose() {
