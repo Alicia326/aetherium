@@ -496,7 +496,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
   }
 
   /** 下标字符归一化，方便用 CO2 / CO₂ 两种写法匹配气体 */
-  const normalizeSub = (s: string) => s.replace(/[₂]/g, '2').replace(/[₃]/g, '3').replace(/[₄]/g, '4')
+  const normalizeSub = (s: string) =>
+    s.toLowerCase().replace(/[₂]/g, '2').replace(/[₃]/g, '3').replace(/[₄]/g, '4')
 
   /** 输入框加入试剂：能匹配库里试剂则正常参与反应；输入气体名（如「二氧化碳」）则通入气体 */
   function addFromInput() {

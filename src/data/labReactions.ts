@@ -161,9 +161,11 @@ export function findReagentByInput(input: string): Reagent | undefined {
   if (!s) return undefined
   const synId = SYNONYMS[input.trim()]
   if (synId) return REAGENT_MAP[synId]
+  // 化学式比较时统一去掉下标字符、ASCII 数字与空格（Fe2O3 / Fe₂O₃ / fe2o3 等价）
+  const norm = (x: string) => x.toLowerCase().replace(/[₂₃₄₅]/g, '').replace(/[0-9]/g, '').replace(/\s+/g, '')
   return (
     REAGENTS.find((r) => r.name.toLowerCase() === s) ??
-    REAGENTS.find((r) => r.formula.toLowerCase().replace(/[₂₃₄₄]/g, '') === s.replace(/[₂₃₄]/g, '')) ??
+    REAGENTS.find((r) => norm(r.formula) === norm(s)) ??
     REAGENTS.find((r) => s.includes(r.name.toLowerCase()))
   )
 }
