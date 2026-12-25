@@ -111,8 +111,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
   const [state, setState] = useState<LabState>(EMPTY_STATE)
   const [log, setLog] = useState<LogEntry[]>([])
   const [detectedId, setDetectedId] = useState<string | null>(null)
-  /** 最近一次真实发生的反应（场景旁常驻展示反应式，无现象的反应也要露出） */
-  const [lastReaction, setLastReaction] = useState<{ name: string; equation?: string } | null>(null)
+  /** 本次实验中发生过的所有反应（场景下方常驻汇总反应式，新的在上，去重） */
+  const [reactions, setReactions] = useState<{ name: string; equation: string }[]>([])
   const [category, setCategory] = useState<ReagentCategory | 'all'>('all')
   const [customInput, setCustomInput] = useState('')
   /** 已安装的仪器附件（可多选） */
@@ -159,7 +159,10 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       generated: Array.from(new Set([...prev.generated, ...(opts.yields ?? [])])),
     }))
     pushLog(opts.name ? `【${opts.name}】${opts.phenomenon}` : opts.phenomenon, 'phenomenon', opts.equation)
-    if (opts.equation) setLastReaction({ name: opts.name ?? '反应', equation: opts.equation })
+    if (opts.equation) {
+      const item = { name: opts.name ?? '反应', equation: opts.equation }
+      setReactions((prev) => (prev.some((x) => x.equation === item.equation) ? prev : [item, ...prev]))
+    }
     if (opts.experimentId) setDetectedId(opts.experimentId)
   }
 
@@ -286,7 +289,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     setHeating(false)
     setState(EMPTY_STATE)
     setDetectedId(null)
-    setLastReaction(null)
+    setReactions([])
     setLog([])
     setCustomInput('')
   }
@@ -646,16 +649,35 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           />
         </div>
 
-        {/* 最新反应式：即使无明显现象，只要发生了反应就常驻显示 */}
-        {lastReaction?.equation && (
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 rounded-[12px] border border-primary/25 bg-white/80 px-3.5 py-2.5">
-            <Badge className="bg-primary text-white">
-              <FlaskConical className="size-3" /> 反应式
-            </Badge>
-            <span className="font-mono text-[13px] font-semibold text-ink">
-              {lastReaction.equation}
-            </span>
-            <span className="text-[11px] text-ink-muted">（{lastReaction.name}）</span>
+        {/* 反应式汇总：本次实验里发生过的所有反应都累积展示，新的在上 */}
+        {reactions.length > 0 && (
+          <div className="rounded-[12px] border border-primary/25 bg-white/80 px-3.5 py-2.5">
+            <div className="flex items-center gap-2">
+              <Badge className="bg-primary text-white">
+                <FlaskConical className="size-3" /> 反应式汇总
+              </Badge>
+              <span className="text-[11px] text-ink-muted">
+                共 {reactions.length} 个反应{reactions.length > 1 ? '，按发生时间倒序' : ''}
+              </span>
+            </div>
+            <div className="mt-1.5 grid gap-1">
+              {reactions.map((r, i) => (
+                <div key={r.equation} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span
+                    className={cn(
+                      'font-mono text-[13px] text-ink',
+                      i === 0 && reactions.length > 1 ? 'font-semibold' : ''
+                    )}
+                  >
+                    {r.equation}
+                  </span>
+                  <span className="text-[11px] text-ink-muted">
+                    （{r.name}
+                    {i === 0 && reactions.length > 1 ? ' · 最新' : ''}）
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
