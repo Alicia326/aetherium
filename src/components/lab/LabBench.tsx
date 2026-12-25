@@ -53,6 +53,8 @@ interface LabState {
   flameColor: string | null
   /** 萃取分液后的两层液体（有机层 + 水层），null 表示未分层 */
   layers: { top: { color: string; name: string } | null; bottom: { color: string; name: string } | null } | null
+  /** 过滤后放到一旁的固体（滤纸上截留的沉淀），画面中标注成分 */
+  filteredSolid: { name: string; color: string } | null
   /** 反应后留在溶液中的生成物试剂 id（如钠与水生成的 NaOH，可继续与酚酞等反应） */
   generated: string[]
 }
@@ -63,6 +65,7 @@ const EMPTY_STATE: LabState = {
   precipitate: null,
   flameColor: null,
   layers: null,
+  filteredSolid: null,
   generated: [],
 }
 
@@ -156,6 +159,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       precipitate: opts.precipitate ?? prev.precipitate,
       flameColor: opts.flameColor ?? prev.flameColor,
       layers: opts.solutionColor || opts.precipitate || opts.gas ? null : prev.layers,
+      filteredSolid: opts.precipitate ? null : prev.filteredSolid,
       generated: Array.from(new Set([...prev.generated, ...(opts.yields ?? [])])),
     }))
     pushLog(opts.name ? `【${opts.name}】${opts.phenomenon}` : opts.phenomenon, 'phenomenon', opts.equation)
@@ -319,11 +323,11 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       if (!collected.some((c) => c.name === p.name)) {
         setCollected((prev) => [...prev, { key: `col-${++logSeq}`, name: p.name, reagentId }])
       }
-      setState((prev) => ({ ...prev, precipitate: null }))
+      setState((prev) => ({ ...prev, precipitate: null, filteredSolid: { name: p.name, color: p.color } }))
       pushLog(
         accessories.includes('rod')
-          ? `过滤完成（一贴二低三靠）：「${p.name}」留在滤纸上，已回收到下方「回收产物」——点它就能再次加入实验台继续做实验。`
-          : `过滤完成，但没用玻璃棒引流——易错点！液体易溅出、易冲破滤纸。「${p.name}」已回收到「回收产物」。`,
+          ? `过滤完成（一贴二低三靠）：滤液沿漏斗流入下方烧杯，「${p.name}」截留在滤纸上，已放到一旁并标注成分——点「回收产物」里的它可再次加入实验台继续做实验。`
+          : `过滤完成，但没用玻璃棒引流——易错点！液体易溅出、易冲破滤纸。滤液流入下方烧杯，「${p.name}」截留在滤纸上，已放到一旁标注成分。`,
         'phenomenon'
       )
     } else {
@@ -647,6 +651,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
             gasInfo={gasInfo}
             accessories={accessories}
             layers={state.layers}
+            filteredSolid={state.filteredSolid}
           />
         </div>
 
@@ -856,8 +861,9 @@ function LabScene(props: {
   gasInfo: { name: string; formula: string; color: string; note: string } | null
   accessories: AccessoryId[]
   layers: { top: { color: string; name: string } | null; bottom: { color: string; name: string } | null } | null
+  filteredSolid: { name: string; color: string } | null
 }) {
-  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo, accessories, layers } = props
+  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo, accessories, layers, filteredSolid } = props
   return (
     <svg
       viewBox="0 0 460 280"
@@ -869,9 +875,11 @@ function LabScene(props: {
         @keyframes lab-bub { 0% { transform: translateY(0); opacity: .9 } 100% { transform: translateY(-26px); opacity: 0 } }
         @keyframes lab-gas { 0% { transform: translateY(0); opacity: .85 } 50% { opacity: .55 } 100% { transform: translateY(-8px); opacity: .25 } }
         @keyframes lab-flame { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(1.22) } }
+        @keyframes lab-drip { 0% { transform: translateY(0); opacity: .85 } 90% { opacity: .5 } 100% { transform: translateY(88px); opacity: 0 } }
         .lab-bub { animation: lab-bub 1.4s linear infinite; }
         .lab-gas { animation: lab-gas 2.2s ease-in-out infinite; }
         .lab-flame { animation: lab-flame .35s ease-in-out infinite; transform-origin: center bottom; }
+        .lab-drip { animation: lab-drip 1s linear infinite; }
       `}</style>
 
       {/* 桌面 */}
@@ -929,9 +937,56 @@ function LabScene(props: {
       )}
       {accessories.includes('funnel') && (
         <g>
-          <ellipse cx="210" cy="60" rx="28" ry="8" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2.5" />
-          <path d="M182 60 L210 92 L238 60" fill="none" stroke={GLASS_STROKE} strokeWidth="2.5" />
-          <rect x="206" y="90" width="8" height="16" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
+          {/* 滤纸（锥形，略高出漏斗口） */}
+          <path d="M266 52 L286 82 L306 52" fill="#f7f3e8" fillOpacity="0.9" stroke="#c9b98f" strokeWidth="1.5" />
+          <path d="M276 54 L286 76 M296 54 L286 76" stroke="#c9b98f" strokeWidth="1" fill="none" opacity="0.7" />
+          {/* 混合液中有沉淀时：滤纸截留固体 */}
+          {precipitate && <ellipse cx="286" cy="78" rx="9" ry="3.5" fill={precipitate.color} opacity="0.95" />}
+          {/* 漏斗（架高，下端对准接收烧杯） */}
+          <ellipse cx="286" cy="56" rx="26" ry="7" fill={GLASS} fillOpacity="0.2" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <path d="M262 56 L286 88 L310 56" fill="none" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <rect x="282" y="86" width="8" height="18" fill={GLASS} fillOpacity="0.2" stroke={GLASS_STROKE} strokeWidth="2" />
+          {/* 倾倒的小试管：把器皿内的液体倒入滤纸 */}
+          {solutionColor && (
+            <g>
+              <g transform="rotate(50 234 40)">
+                <rect x="226" y="16" width="16" height="48" rx="8" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
+                <rect x="229" y="20" width="10" height="14" rx="5" fill={solutionColor} opacity="0.8" />
+              </g>
+              {/* 倾倒液流 */}
+              <path d="M257 32 Q266 42 282 58" fill="none" stroke={solutionColor} strokeWidth="3.5" strokeLinecap="round" opacity="0.75" />
+              {/* 玻璃棒引流（装了玻璃棒时） */}
+              {accessories.includes('rod') && (
+                <line x1="261" y1="26" x2="279" y2="55" stroke={GLASS_STROKE} strokeWidth="4" strokeLinecap="round" opacity="0.9" />
+              )}
+            </g>
+          )}
+          {/* 滤液滴入下方接收烧杯 */}
+          {solutionColor && (
+            <g>
+              {[0, 1].map((i) => (
+                <circle key={i} className="lab-drip" cx="286" cy="108" r="2.5" fill={solutionColor} opacity="0.8" style={{ animationDelay: `${i * 0.5}s` }} />
+              ))}
+            </g>
+          )}
+          {/* 接收烧杯：滤液流入 */}
+          <path d="M262 152 L262 224 L312 224 L312 152" fill={GLASS} fillOpacity="0.2" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          {solutionColor && (
+            <g>
+              <rect x="264" y="198" width="46" height="24" fill={solutionColor} opacity="0.75" />
+              <ellipse cx="287" cy="198" rx="23" ry="3.5" fill={solutionColor} opacity="0.55" />
+            </g>
+          )}
+          {/* 滤出的固体放到一旁并标注成分 */}
+          {filteredSolid && (
+            <g>
+              <text x="366" y="206" textAnchor="middle" fontSize="11" fontWeight="700" fill="#274036">
+                {filteredSolid.name}
+              </text>
+              <path d="M350 226 Q356 216 366 220 Q378 214 384 224 Z" fill={filteredSolid.color} opacity="0.95" />
+              <text x="366" y="236" textAnchor="middle" fontSize="9" fill="#6b7f74">（滤纸截留固体）</text>
+            </g>
+          )}
         </g>
       )}
       {accessories.includes('thistle') && (
