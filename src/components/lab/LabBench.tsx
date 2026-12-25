@@ -210,6 +210,19 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     ) {
       pushLog('⚠️ 易错点：长颈漏斗末端没有插入液面以下（未液封），生成的气体正从漏斗口逸出！', 'phenomenon')
     }
+    // 萃取条件自动检测：碘水/溴水与萃取剂（苯/四氯化碳）凑齐即自动完成萃取分液（物理过程，无需 AI 判定）
+    const addedExtractor = id === 'benzene' || id === 'ccl4'
+    const addedSolute = id === 'iodine' || id === 'bromine-water'
+    const soluteReady = next.includes('iodine') || next.includes('bromine-water')
+    const extractorReady = next.includes('benzene') || next.includes('ccl4')
+    if ((addedExtractor || addedSolute) && soluteReady && extractorReady && !next.includes('ethanol')) {
+      if (accessories.includes('sepfunnel')) {
+        pushLog('碘/溴与萃取剂已就位，自动进行萃取分液……', 'action')
+        doExtract(next)
+        return
+      }
+      pushLog('已具备萃取条件——再在「仪器」里勾选分液漏斗，即可萃取分液。', 'action')
+    }
     judgeVessel(next, undefined, presetHit)
   }
 
@@ -349,8 +362,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
     pushLog('玻璃棒搅拌，固体溶解加快、溶液混合均匀。', 'phenomenon')
   }
 
-  /** 萃取分液：需分液漏斗 + 萃取剂（四氯化碳/苯）+ 含碘或溴的溶液 */
-  function doExtract() {
+  /** 萃取分液：需分液漏斗 + 萃取剂（四氯化碳/苯）+ 含碘或溴的溶液；list 参数用于加入试剂后立即自动调用 */
+  function doExtract(list: string[] = contents) {
     if (!accessories.includes('sepfunnel')) {
       pushLog('先装上分液漏斗才能萃取分液（「仪器」里勾选）。', 'action')
       return
@@ -359,17 +372,17 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       pushLog('器皿里没有液体，没什么可萃取的。', 'action')
       return
     }
-    const hasIodine = contents.includes('iodine')
-    const hasBromine = contents.includes('bromine-water')
+    const hasIodine = list.includes('iodine')
+    const hasBromine = list.includes('bromine-water')
     if (!hasIodine && !hasBromine) {
       pushLog('萃取一般用于从水溶液里提取碘或溴——先加入碘水或溴水，再试。', 'action')
       return
     }
-    if (contents.includes('ethanol')) {
+    if (list.includes('ethanol')) {
       pushLog('⚠️ 易错点：酒精与水互溶，不能作萃取剂！萃取剂必须与水互不相溶、且不与溶质反应。', 'phenomenon')
       return
     }
-    if (!contents.includes('ccl4') && !contents.includes('benzene')) {
+    if (!list.includes('ccl4') && !list.includes('benzene')) {
       pushLog('还没加萃取剂——四氯化碳（密度比水大，下层）或苯（密度比水小，上层）都行。', 'action')
       return
     }
@@ -377,7 +390,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
       ? { name: '碘 I₂', organic: '#7b2d8e' }
       : { name: '溴 Br₂', organic: '#e07a2f' }
     const waterPale = '#e7f0f4'
-    const ccl4 = contents.includes('ccl4')
+    const ccl4 = list.includes('ccl4')
     // 四氯化碳密度大于水 → 有机层在下；苯密度小于水 → 有机层在上
     const organicLayer = { color: solute.organic, name: `${solute.name} 的萃取剂层` }
     const waterLayer = { color: waterPale, name: '水层（溶质已被抽走，接近无色）' }
@@ -611,7 +624,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           <Button size="sm" variant="soft" onClick={doFilter}>
             过滤
           </Button>
-          <Button size="sm" variant="soft" onClick={doExtract}>
+          <Button size="sm" variant="soft" onClick={() => doExtract()}>
             萃取分液
           </Button>
           <Button size="sm" variant="soft" onClick={doStir}>
@@ -776,7 +789,7 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
           <p className="mb-1.5 text-xs font-bold text-ink-muted">现象记录</p>
           {log.length === 0 ? (
             <p className="text-xs text-ink-muted/70">
-              还没有操作。试试：装上分液漏斗，加「碘水」和「四氯化碳」，再点「萃取分液」……
+              还没有操作。试试：装上分液漏斗，加「碘水」和「四氯化碳」——条件齐了会自动萃取分液……
             </p>
           ) : (
             <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
