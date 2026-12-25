@@ -135,6 +135,23 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
   const focusSet = useMemo(() => new Set(focus?.reagents ?? []), [focus])
   const NUMBERS = ['①', '②', '③', '④', '⑤', '⑥'] as const
 
+  /** 器皿内容物标注：试剂名 + 反应生成物（去重），显示在场景下方 */
+  const contentsLabel = useMemo(() => {
+    const names: string[] = []
+    for (const id of contents) {
+      if (REAGENT_MAP[id]) names.push(REAGENT_MAP[id].name)
+      else {
+        const c = collected.find((x) => `collected-${x.key}` === id)
+        if (c) names.push(c.name)
+      }
+    }
+    for (const id of state.generated) {
+      const n = REAGENT_MAP[id]?.name
+      if (n && !names.includes(n)) names.push(n)
+    }
+    return names.join('、')
+  }, [contents, collected, state.generated])
+
   function pushLog(text: string, kind: LogEntry['kind'], equation?: string) {
     setLog((prev) => [{ id: ++logSeq, text, kind, equation }, ...prev].slice(0, 40))
   }
@@ -652,6 +669,8 @@ export function LabBench({ focus, onClearFocus }: LabBenchProps) {
             accessories={accessories}
             layers={state.layers}
             filteredSolid={state.filteredSolid}
+            contentsLabel={contentsLabel}
+            precipName={state.precipitate?.name ?? null}
           />
         </div>
 
@@ -862,8 +881,12 @@ function LabScene(props: {
   accessories: AccessoryId[]
   layers: { top: { color: string; name: string } | null; bottom: { color: string; name: string } | null } | null
   filteredSolid: { name: string; color: string } | null
+  /** 器皿内容物标注（试剂名 + 生成物，顿号分隔；空串不显示） */
+  contentsLabel: string
+  /** 当前沉淀名（跟在内含标注后面显示） */
+  precipName: string | null
 }) {
-  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo, accessories, layers, filteredSolid } = props
+  const { vessel, heating, solutionColor, precipitate, flameColor, gasInfo, accessories, layers, filteredSolid, contentsLabel, precipName } = props
   return (
     <svg
       viewBox="0 0 460 280"
@@ -885,6 +908,14 @@ function LabScene(props: {
       {/* 桌面 */}
       <rect x="30" y="228" width="400" height="10" rx="4" fill="#d9c9a8" />
       <rect x="30" y="238" width="400" height="6" fill="#c4b190" />
+
+      {/* 物质标注：器皿内含的试剂与生成物，沉淀名跟在后面 */}
+      {contentsLabel && (
+        <text x="230" y="260" textAnchor="middle" fontSize="11" fontWeight="600" fill="#52695f">
+          内含：{contentsLabel}
+          {precipName ? `　·　沉淀：${precipName}` : ''}
+        </text>
+      )}
 
       {/* 铁架台 */}
       <rect x="96" y="120" width="6" height="110" fill="#8a9aa0" />
