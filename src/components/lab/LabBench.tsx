@@ -910,9 +910,9 @@ function LabScene(props: {
       {precipitate && (
         <ellipse
           cx="210"
-          cy={vessel === 'flask' ? 215 : vessel === 'tube' ? 208 : 211}
-          rx="26"
-          ry="7"
+          cy={vessel === 'flask' ? 215 : vessel === 'tube' ? 203 : 211}
+          rx={vessel === 'tube' ? 11 : 26}
+          ry={vessel === 'tube' ? 5 : 7}
           fill={precipitate.color}
           opacity="0.9"
         />
@@ -952,8 +952,8 @@ function LabScene(props: {
             <circle
               key={i}
               className="lab-bub"
-              cx={196 + i * 10}
-              cy={vessel === 'flask' ? 204 : vessel === 'tube' ? 200 : 200}
+              cx={vessel === 'tube' ? 202 + i * 6 : 196 + i * 10}
+              cy={vessel === 'flask' ? 204 : vessel === 'tube' ? 198 : 200}
               r={3 + (i % 2)}
               fill="none"
               stroke="#ffffff"
@@ -1014,8 +1014,14 @@ function VesselShape({ vessel }: { vessel: VesselId }) {
   }
   if (vessel === 'tube') {
     return (
-      <g transform="rotate(-14 210 170)">
-        <rect x="196" y="120" width="30" height="96" rx="15" {...common} />
+      <g>
+        {/* 管身：竖直、平底直壁过渡到半球形圆底 */}
+        <path d="M196 108 L196 199 A15 15 0 0 0 226 199 L226 108 Z" {...common} />
+        {/* 管口卷边（外翻唇口） */}
+        <rect x="191" y="101" width="40" height="8" rx="4" {...common} />
+        {/* 玻璃高光 */}
+        <line x1="203" y1="118" x2="203" y2="194" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" opacity="0.45" />
+        <line x1="219" y1="122" x2="219" y2="150" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.25" />
       </g>
     )
   }
@@ -1031,7 +1037,7 @@ function VesselShape({ vessel }: { vessel: VesselId }) {
 const LIQUID_BOUNDS: Record<VesselId, [number, number, number]> = {
   flask: [150, 192, 224],
   conical: [196, 204, 216],
-  tube: [188, 198, 212],
+  tube: [178, 194, 210],
   beaker: [196, 204, 214],
 }
 
@@ -1047,11 +1053,8 @@ function LiquidFill({ vessel, color, topColor }: { vessel: VesselId; color: stri
       return <path d="M180 196 L164 214 L256 214 L240 196 Z" fill={fill} opacity={o} />
     }
     if (vessel === 'tube') {
-      return (
-        <g transform="rotate(-14 210 170)">
-          <rect x="199" y="188" width="24" height="24" rx="10" fill={fill} opacity={o} />
-        </g>
-      )
+      // 液体沉在管底：直壁 + 半球底（裁切决定液面高度）
+      return <path d="M198 176 L198 199 A13 13 0 0 0 224 199 L224 176 Z" fill={fill} opacity={o} />
     }
     return <rect x="174" y="196" width="72" height="18" fill={fill} opacity={o} />
   }
