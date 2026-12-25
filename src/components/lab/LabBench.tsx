@@ -875,7 +875,7 @@ function LabScene(props: {
         @keyframes lab-bub { 0% { transform: translateY(0); opacity: .9 } 100% { transform: translateY(-26px); opacity: 0 } }
         @keyframes lab-gas { 0% { transform: translateY(0); opacity: .85 } 50% { opacity: .55 } 100% { transform: translateY(-8px); opacity: .25 } }
         @keyframes lab-flame { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(1.22) } }
-        @keyframes lab-drip { 0% { transform: translateY(0); opacity: .85 } 90% { opacity: .5 } 100% { transform: translateY(88px); opacity: 0 } }
+        @keyframes lab-drip { 0% { transform: translateY(0); opacity: .85 } 80% { opacity: .55 } 100% { transform: translateY(20px); opacity: 0 } }
         .lab-bub { animation: lab-bub 1.4s linear infinite; }
         .lab-gas { animation: lab-gas 2.2s ease-in-out infinite; }
         .lab-flame { animation: lab-flame .35s ease-in-out infinite; transform-origin: center bottom; }
@@ -938,34 +938,34 @@ function LabScene(props: {
       {accessories.includes('funnel') && (
         <g>
           {/* 滤纸（锥形，略高出漏斗口） */}
-          <path d="M266 52 L286 82 L306 52" fill="#f7f3e8" fillOpacity="0.9" stroke="#c9b98f" strokeWidth="1.5" />
-          <path d="M276 54 L286 76 M296 54 L286 76" stroke="#c9b98f" strokeWidth="1" fill="none" opacity="0.7" />
+          <path d="M250 52 L270 82 L290 52" fill="#f7f3e8" fillOpacity="0.9" stroke="#c9b98f" strokeWidth="1.5" />
+          <path d="M260 54 L270 76 M280 54 L270 76" stroke="#c9b98f" strokeWidth="1" fill="none" opacity="0.7" />
           {/* 混合液中有沉淀时：滤纸截留固体 */}
-          {precipitate && <ellipse cx="286" cy="78" rx="9" ry="3.5" fill={precipitate.color} opacity="0.95" />}
-          {/* 漏斗（架高，下端对准接收烧杯） */}
-          <ellipse cx="286" cy="56" rx="26" ry="7" fill={GLASS} fillOpacity="0.2" stroke={GLASS_STROKE} strokeWidth="2.5" />
-          <path d="M262 56 L286 88 L310 56" fill="none" stroke={GLASS_STROKE} strokeWidth="2.5" />
-          <rect x="282" y="86" width="8" height="18" fill={GLASS} fillOpacity="0.2" stroke={GLASS_STROKE} strokeWidth="2" />
+          {precipitate && <ellipse cx="270" cy="78" rx="9" ry="3.5" fill={precipitate.color} opacity="0.95" />}
+          {/* 漏斗：颈管伸入烧杯、下端管口紧靠烧杯内壁（三靠） */}
+          <ellipse cx="270" cy="56" rx="26" ry="7" fill={GLASS} fillOpacity="0.2" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <path d="M246 56 L270 88 L294 56" fill="none" stroke={GLASS_STROKE} strokeWidth="2.5" />
+          <rect x="264" y="86" width="8" height="90" fill={GLASS} fillOpacity="0.2" stroke={GLASS_STROKE} strokeWidth="2" />
           {/* 倾倒的小试管：把器皿内的液体倒入滤纸 */}
           {solutionColor && (
             <g>
-              <g transform="rotate(50 234 40)">
-                <rect x="226" y="16" width="16" height="48" rx="8" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
-                <rect x="229" y="20" width="10" height="14" rx="5" fill={solutionColor} opacity="0.8" />
+              <g transform="rotate(50 218 40)">
+                <rect x="210" y="16" width="16" height="48" rx="8" fill={GLASS} fillOpacity="0.35" stroke={GLASS_STROKE} strokeWidth="2" />
+                <rect x="213" y="20" width="10" height="14" rx="5" fill={solutionColor} opacity="0.8" />
               </g>
               {/* 倾倒液流 */}
-              <path d="M257 32 Q266 42 282 58" fill="none" stroke={solutionColor} strokeWidth="3.5" strokeLinecap="round" opacity="0.75" />
+              <path d="M241 32 Q252 44 266 58" fill="none" stroke={solutionColor} strokeWidth="3.5" strokeLinecap="round" opacity="0.75" />
               {/* 玻璃棒引流（装了玻璃棒时） */}
               {accessories.includes('rod') && (
-                <line x1="261" y1="26" x2="279" y2="55" stroke={GLASS_STROKE} strokeWidth="4" strokeLinecap="round" opacity="0.9" />
+                <line x1="245" y1="26" x2="263" y2="57" stroke={GLASS_STROKE} strokeWidth="4" strokeLinecap="round" opacity="0.9" />
               )}
             </g>
           )}
-          {/* 滤液滴入下方接收烧杯 */}
+          {/* 滤液沿内壁滴入下方接收烧杯 */}
           {solutionColor && (
             <g>
               {[0, 1].map((i) => (
-                <circle key={i} className="lab-drip" cx="286" cy="108" r="2.5" fill={solutionColor} opacity="0.8" style={{ animationDelay: `${i * 0.5}s` }} />
+                <circle key={i} className="lab-drip" cx="269" cy="178" r="2.5" fill={solutionColor} opacity="0.8" style={{ animationDelay: `${i * 0.5}s` }} />
               ))}
             </g>
           )}
